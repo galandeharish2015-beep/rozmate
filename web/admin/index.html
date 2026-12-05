@@ -67,13 +67,17 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 4px;color:var
 </style></head>
 <body>
 <div id="app"></div><div id="modal"></div><div id="toast" role="status" aria-live="polite"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
+const FB = (()=>{firebase.initializeApp({apiKey:"AIzaSyAY3ATLTd3KEAcXOsR04hirRIVmKxmp-54",authDomain:"rozmate-fcc08.firebaseapp.com",projectId:"rozmate-fcc08",storageBucket:"rozmate-fcc08.firebasestorage.app",messagingSenderId:"296800546617",appId:"1:296800546617:web:66ca289f375f7d3656c2e8"},"rozmate-admin");const a=firebase.app("rozmate-admin");return {auth:a.auth(),db:a.firestore()};})();
 /* RozMate shared demo store (localStorage). Client app and Super Admin share it when hosted on the same domain. */
 const RM=(()=>{
-  const P='rozmate.t1.';
-  const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-  const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v));return true}catch(e){return false}};
-  const del=k=>{try{localStorage.removeItem(P+k)}catch(e){}};
+  const memory={};
+  const get=(k,d)=>Object.prototype.hasOwnProperty.call(memory,k)?memory[k]:d;
+  const set=(k,v)=>{memory[k]=v;return true};
+  const del=k=>{delete memory[k]};
   const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const pad=n=>String(n).padStart(2,'0');
   const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -85,49 +89,23 @@ const RM=(()=>{
     return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
   const LANGS=['English','Hindi','Marathi','Tamil','Telugu','Bengali','Gujarati','Kannada','Malayalam','Punjabi'];
   const DEF={maintenance:false,priceMonthly:149,priceYearly:999,trialDays:365,announcement:'',announcementOn:false,
-    adminPin:'1234',budgetDefault:15000,limits:{vendors:3,family:2},
+    budgetDefault:15000,limits:{vendors:3,family:2},
     vendorDefaults:[]};
   const settings=()=>{const s=get('settings',{});const langs={};LANGS.forEach(l=>langs[l]=true);
     return Object.assign({},DEF,s,{langs:Object.assign(langs,s.langs||{}),limits:Object.assign({},DEF.limits,s.limits||{})})};
-  const saveSettings=s=>set('settings',s);
+  const saveSettings=s=>{delete s.adminPin;set('settings',s);FB.db.collection('publicConfig').doc('settings').set({value:s}).catch(e=>alert('Settings not saved: '+e.message));};
   const users=()=>get('users',[]);
   const saveUsers=u=>set('users',u);
   const payments=()=>get('payments',[]);
   const savePayments=p=>set('payments',p);
   const templates=()=>get('templates',[]);
-  const saveTemplates=t=>set('templates',t);
+  const saveTemplates=t=>{set('templates',t);FB.db.collection('publicConfig').doc('templates').set({value:t}).catch(e=>alert('Not saved: '+e.message));};
   const notifications=()=>get('notifications',[]);
-  const saveNotifications=n=>set('notifications',n);
+  const saveNotifications=n=>{set('notifications',n);FB.db.collection('publicConfig').doc('notifications').set({value:n}).catch(e=>alert('Not saved: '+e.message));};
   function updateUser(id,patch){const u=users();const i=u.findIndex(x=>x.id===id);if(i<0)return null;
     u[i]=Object.assign({},u[i],typeof patch==='function'?patch(u[i]):patch);saveUsers(u);return u[i]}
-  function seed(){
-    if(get('seeded'))return;
-    const now=Date.now(),D=864e5;
-    const names=[['Priya Sharma','9876543210'],['Rahul Mehta','9123456780'],['Amit Kumar','9988776655'],['Sneha Kulkarni','9892187654'],
-      ['Rohan Patil','9765421098'],['Aarti Deshmukh','9820134567'],['Vikram Singh','9811122334'],['Kavita Nair','9847012345'],
-      ['Suresh Iyer','9444012345'],['Meera Joshi','9822011223'],['Imran Shaikh','9930011223'],['Pooja Gupta','9810099887']];
-    const u=names.map((n,i)=>({id:'demo-u'+(i+1),name:n[0],phone:'+91 '+n[1].slice(0,5)+' '+n[1].slice(5),
-      email:n[0].toLowerCase().split(' ')[0]+'@example.com',plan:[0,1,2,4,7,9].includes(i)?'Premium':'Free',
-      premiumUntil:[0,1,2,4,7,9].includes(i)?now+(20+i)*D:null,joined:now-(i*3+2)*D,lastActive:now-(i%4===0?i*36e5:i*D*0.7),
-      status:i===6?'Blocked':'Active',demo:true}));
-    saveUsers(u);
-    const meth=['UPI','Card','UPI','NetBanking','UPI'];const pays=[];
-    const rows=[[0,'Yearly',0.1],[1,'Monthly',0.2],[2,'Yearly',0.3],[4,'Monthly',1.1],[7,'Monthly',1.3],[9,'Yearly',2.2],[0,'Monthly',2.6],[3,'Monthly',3.2],
-      [5,'Monthly',3.9],[8,'Yearly',4.4],[1,'Monthly',5.1],[2,'Monthly',5.6],[10,'Monthly',6.2],[4,'Yearly',6.8],[7,'Monthly',7.3],[9,'Monthly',8.4],[11,'Monthly',9.1]];
-    rows.forEach((r,i)=>{const ts=now-r[2]*D;let st='Success';if(i===2||i===9)st='Failed';if(i===6)st='Refunded';
-      pays.push({id:'demo-p'+i,txn:'TXN-'+(4800+i*7),userId:u[r[0]].id,user:u[r[0]].name,plan:r[1],amount:r[1]==='Yearly'?999:149,method:meth[i%5],status:st,ts})});
-    savePayments(pays);
-    saveTemplates([
-      {id:'t1',name:'Diwali wishes',festival:'Diwali',msg:'Wishing you and your family a bright and happy Diwali! May this festival of lights fill your home with joy. 🪔',active:true},
-      {id:'t2',name:'Ganesh Chaturthi',festival:'Ganesh Chaturthi',msg:'Ganpati Bappa Morya! Wishing you peace, health and prosperity this Ganesh Chaturthi. 🙏',active:true},
-      {id:'t3',name:'Eid Mubarak',festival:'Eid',msg:'Eid Mubarak! May Allah bless you and your family with happiness and peace. 🌙',active:false},
-      {id:'t4',name:'New Year',festival:'New Year',msg:'Happy New Year! Wishing you a year full of good health and savings. 🎉',active:true}]);
-    set('seeded',1);
-  }
-  function clearDemo(){
-    saveUsers(users().filter(x=>!x.demo));
-    savePayments(payments().filter(p=>!String(p.id).startsWith('demo-')));
-  }
+  function seed(){}
+  function clearDemo(){}
   return {get,set,del,uid,pad,ymd,today,money,esc,hash,LANGS,settings,saveSettings,users,saveUsers,payments,savePayments,templates,saveTemplates,notifications,saveNotifications,updateUser,seed,clearDemo};
 })();
 
@@ -142,7 +120,7 @@ const IC={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y=
  ctl:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
  doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'};
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
-let A={in:RM.get('adminSession',false),tab:'dash',uf:'All',uq:'',pf:'All',fails:0,lockUntil:0};
+let A={in:false,tab:'dash',uf:'All',uq:'',pf:'All',fails:0,lockUntil:0};
 function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2400)}
 const dayStart=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
 const ago=ts=>{const m=Math.round((Date.now()-ts)/6e4);if(m<2)return 'Just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';const d=Math.round(h/24);return d+' d ago'};
@@ -154,22 +132,25 @@ function render(){
   const tabs=[['dash','Dashboard','dash'],['users','Users','users'],['pay','Payments','pay'],['ctl','App control','ctl'],['content','Content','doc']];
   $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="icons/icon-192.png" alt=""><b>RozMate<small>Super Admin</small></b><button class="out" data-a="logout">Log out</button></div>
    <nav class="nav" aria-label="Admin sections">${tabs.map(([id,l,ic])=>`<button data-a="tab" data-v="${id}" class="${A.tab===id?'on':''}">${svg(ic)}${l}</button>`).join('')}</nav>
-   <div class="foot">Demo build 1.0<br>Data lives in this browser. Open the client app on the same domain to see it update.</div></aside>
+   <div class="foot">Cloud beta<br>Firebase connected</div></aside>
    <main id="main">${page()}</main></div>`}
 function loginHTML(){return `<div class="login"><form class="box" data-a="login" onsubmit="return false"><div style="display:flex;align-items:center;gap:12px"><img src="icons/icon-192.png" width="52" height="52" style="border-radius:14px" alt=""><div><h1 style="font-size:22px">RozMate Super Admin</h1><span class="mut">Owner access only</span></div></div>
    <label class="f" for="l-em">Email</label><input class="in" id="l-em" type="email" autocomplete="username" placeholder="owner@rozmate.app">
-   <label class="f" for="l-pw">Password</label><input class="in" id="l-pw" type="password" autocomplete="current-password" placeholder="Any password (demo)">
-   <label class="f" for="l-pin">Admin PIN</label><input class="in" id="l-pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••" style="letter-spacing:.4em;text-align:center;font-weight:700">
+   <label class="f" for="l-pw">Password</label><input class="in" id="l-pw" type="password" autocomplete="current-password" placeholder="Your password">
    <div class="err" id="l-err" role="alert"></div><button class="btn lg" data-a="doLogin" type="submit">Log in</button>
-   <p class="mut" style="text-align:center;margin:14px 0 0">Demo PIN is 1234. Change it under App control.</p></form></div>`}
-function doLogin(){
-  const em=($('#l-em').value||'').trim(),pw=$('#l-pw').value||'',pin=($('#l-pin').value||'').trim(),er=$('#l-err');
-  if(Date.now()<A.lockUntil){er.textContent='Too many attempts. Try again in '+Math.ceil((A.lockUntil-Date.now())/1000)+' seconds.';return}
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){er.textContent='Enter a valid email address.';return}
-  if(!pw){er.textContent='Enter your password.';return}
-  if(!pin){er.textContent='Enter the admin PIN.';return}
-  if(pin!==String(RM.settings().adminPin)){A.fails++;if(A.fails>=3){A.lockUntil=Date.now()+30000;A.fails=0;er.textContent='Wrong PIN. Locked for 30 seconds.'}else er.textContent='Wrong PIN. '+(3-A.fails)+' attempt'+(3-A.fails===1?'':'s')+' left.';return}
-  A.fails=0;A.in=true;RM.set('adminSession',true);A.tab='dash';render()}
+   <p class="mut" style="text-align:center;margin:14px 0 0">Sign in with your authorized Firebase account.</p></form></div>`}
+let listeners=[],busy=false;
+function stop(){listeners.forEach(f=>f());listeners=[];}
+function cloudError(e){console.error(e);toast('Cloud operation failed. '+e.message);}
+async function connectAdmin(fu){stop();const ref=FB.db.collection('admins').doc(fu.uid),snap=await ref.get();if(!snap.exists||snap.data().role!=='superadmin'||snap.data().active!==true)throw Error('Not an authorized administrator.');
+ const users=await FB.db.collection('users').get();RM.saveUsers(users.docs.map(x=>x.data()));
+ for(const k of ['settings','templates','notifications']){const d=await FB.db.collection('publicConfig').doc(k).get();if(d.exists)RM.set(k,d.data().value);}
+ A.in=true;A.tab='dash';render();
+ listeners.push(ref.onSnapshot(d=>{if(!d.exists||d.data().active!==true||d.data().role!=='superadmin')ACT.logout();},()=>ACT.logout()));
+ listeners.push(FB.db.collection('users').onSnapshot(q=>{RM.saveUsers(q.docs.map(x=>x.data()));if(A.in&&!$('#modal').children.length&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))refresh();},cloudError));
+ for(const k of ['settings','templates','notifications'])listeners.push(FB.db.collection('publicConfig').doc(k).onSnapshot(d=>{if(d.exists)RM.set(k,d.data().value);},cloudError));
+}
+async function doLogin(){if(busy)return;busy=true;try{const c=await FB.auth.signInWithEmailAndPassword($('#l-em').value.trim(),$('#l-pw').value);await connectAdmin(c.user);}catch(e){await FB.auth.signOut();A.in=false;stop();render();$('#l-err').textContent=e.message;}finally{busy=false;}}
 function page(){return {dash,users,pay,ctl,content}[A.tab]()}
 function head(t,btn){return `<div class="head"><h1>${t}</h1>${btn||''}</div>`}
 const demoNote=()=>RM.users().some(u=>u.demo)?'<div class="note">Sample users and payments are mixed into these numbers so the dashboard has something to show. Remove them under App control, Data.</div>':'';
@@ -196,13 +177,13 @@ function users(){
   let U=RM.users().slice().sort((a,b)=>b.joined-a.joined);
   if(A.uf==='Premium')U=U.filter(isPrem);else if(A.uf==='Free')U=U.filter(u=>!isPrem(u));else if(A.uf==='Blocked')U=U.filter(u=>u.status==='Blocked');
   const q=A.uq.trim().toLowerCase();if(q)U=U.filter(u=>(u.name+' '+(u.email||'')+' '+(u.phone||'')).toLowerCase().includes(q));
-  return `${head('Users',`<button class="btn" data-a="addUser">+ Add user</button><button class="btn alt" data-a="csvUsers">Export CSV</button>`)}
+  return `${head('Users',`<button class="btn" data-a="addUser">Registration info</button><button class="btn alt" data-a="csvUsers">Export CSV</button>`)}
    <input class="in" id="uq" placeholder="Search name, phone or email" value="${esc(A.uq)}" style="margin-bottom:10px" aria-label="Search users">
    <div class="pillbar">${['All','Premium','Free','Blocked'].map(f=>`<button class="pill ${A.uf===f?'on':''}" data-a="uf" data-v="${f}">${f}</button>`).join('')}</div>
    <div class="panel"><div class="hdr r-user"><span>User</span><span>Contact</span><span>Plan</span><span>Last active</span><span></span></div>
    ${U.map(u=>`<div class="row r-user"><div><b>${esc(u.name)}</b> ${u.status==='Blocked'?'<span class="chip red">Blocked</span>':''}<div class="mut">Joined ${new Date(u.joined).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div></div>
      <div class="mut">${esc(u.phone||'—')}<br>${esc(u.email||'—')}</div><div>${isPrem(u)?'<span class="chip ok">Premium</span>':(u.trialEnd&&u.trialEnd>Date.now()?'<span class="chip amber">Trial</span>':'<span class="chip gray">Free</span>')}</div><div class="mut">${ago(u.lastActive)}</div>
-     <div class="a"><button class="btn alt sm" data-a="togPrem" data-id="${u.id}">${isPrem(u)&&u.plan==='Premium'?'Remove Premium':'Make Premium'}</button><button class="btn ${u.status==='Blocked'?'alt':'danger'} sm" data-a="block" data-id="${u.id}">${u.status==='Blocked'?'Unblock':'Block'}</button><button class="btn danger sm" data-a="delUser" data-id="${u.id}" aria-label="Delete ${esc(u.name)}">Delete</button></div></div>`).join('')||'<div class="empty">No users match.</div>'}</div>`}
+     <div class="a"><button class="btn alt sm" data-a="togPrem" data-id="${u.id}">${isPrem(u)&&u.plan==='Premium'?'Remove Premium':'Make Premium'}</button><button class="btn ${u.status==='Blocked'?'alt':'danger'} sm" data-a="block" data-id="${u.id}">${u.status==='Blocked'?'Unblock':'Block'}</button><button class="btn danger sm" data-a="delUser" data-id="${u.id}" aria-label="Delete ${esc(u.name)}">Account deletion info</button></div></div>`).join('')||'<div class="empty">No users match.</div>'}</div>`}
 
 /* ---- payments ---- */
 function pay(){
@@ -222,12 +203,11 @@ function ctl(){const s=RM.settings();
      <h2 style="margin-top:18px">Announcement banner</h2><label class="f" for="an">Message shown at the top of the client home screen</label><textarea class="in" id="an" rows="2" maxlength="140" placeholder="Premium yearly plan now at a launch price.">${esc(s.announcement)}</textarea>
      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-a="annPub">Publish</button><button class="btn alt" data-a="annClear">Remove banner</button></div><p class="mut">${s.announcementOn&&s.announcement?'Live now.':'No banner is live.'}</p></div>
    <div class="panel"><h2>Pricing and trial</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="f" for="pm">Monthly (₹)</label><input class="in" id="pm" type="number" min="1" value="${s.priceMonthly}"></div><div><label class="f" for="py">Yearly (₹)</label><input class="in" id="py" type="number" min="1" value="${s.priceYearly}"></div>
-     <div><label class="f" for="td">Free trial (days)</label><input class="in" id="td" type="number" min="0" max="60" value="${s.trialDays}"></div><div><label class="f" for="bd">Default budget (₹)</label><input class="in" id="bd" type="number" min="1" value="${s.budgetDefault}"></div>
+     <div><label class="f" for="td">Free trial (days)</label><input class="in" id="td" type="number" min="0" max="365" value="${s.trialDays}"></div><div><label class="f" for="bd">Default budget (₹)</label><input class="in" id="bd" type="number" min="1" value="${s.budgetDefault}"></div>
      <div><label class="f" for="lv">Free vendors</label><input class="in" id="lv" type="number" min="1" value="${s.limits.vendors}"></div><div><label class="f" for="lf">Free family members</label><input class="in" id="lf" type="number" min="0" value="${s.limits.family}"></div></div>
      <button class="btn" style="margin-top:14px" data-a="savePrice">Save pricing and limits</button></div>
    <div class="panel"><h2>Languages</h2><p class="mut" style="margin-top:4px">Turned-off languages disappear from the client app’s language list.</p><div class="pillbar" style="flex-wrap:wrap">${RM.LANGS.map(l=>`<button class="pill ${s.langs[l]!==false?'on':''}" data-a="lang" data-v="${l}" aria-pressed="${s.langs[l]!==false}">${l}</button>`).join('')}</div></div>
-   <div class="panel"><h2>Security</h2><label class="f" for="np">New admin PIN (4 to 6 digits)</label><input class="in" id="np" inputmode="numeric" maxlength="6" placeholder="••••"><div class="err" id="np-err"></div><button class="btn" data-a="savePin">Change PIN</button>
-     <h2 style="margin-top:18px">Data</h2><p class="mut" style="margin-top:4px">Sample users and payments are marked as demo data.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn danger" data-a="clearDemo">Remove sample data</button><button class="btn danger" data-a="wipe">Reset everything</button></div></div></div>`}
+   <div class="panel"><h2>Security</h2><p class="mut">Firebase Authentication and authorized admin UID. Payments and account deletion are disabled in beta.</p></div></div>`}
 
 /* ---- content ---- */
 function content(){const s=RM.settings(),T=RM.templates(),N=RM.notifications().slice().sort((a,b)=>b.ts-a.ts);
@@ -249,19 +229,15 @@ const refresh=()=>{const y=window.scrollY;render();window.scrollTo(0,y)};
 const tick=id=>{const el=document.getElementById(id);return el?el.value:''};
 
 const ACT={
- logout:()=>{A.in=false;RM.del('adminSession');render()},doLogin,
+ logout:async()=>{stop();A.in=false;RM.saveUsers([]);await FB.auth.signOut();render()},doLogin,
  tab:el=>{A.tab=el.dataset.v;render();window.scrollTo(0,0)},
  uf:el=>{A.uf=el.dataset.v;refresh()},pf:el=>{A.pf=el.dataset.v;refresh()},
  mbg:(el,e)=>{if(e.target===el)closeM()},closeM,
- addUser:()=>modal(`<h2>Add user</h2><label class="f" for="au-n">Name</label><input class="in" id="au-n"><label class="f" for="au-p">Phone</label><input class="in" id="au-p" inputmode="numeric" maxlength="10" placeholder="10 digits"><label class="f" for="au-e">Email (optional)</label><input class="in" id="au-e" type="email"><label class="f" for="au-pl">Plan</label><select class="in" id="au-pl"><option>Free</option><option>Premium</option></select><div class="err" id="m-err"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-a="saveUser">Save user</button><button class="btn alt" data-a="closeM">Cancel</button></div>`),
- saveUser:()=>{const n=tick('au-n').trim(),p=tick('au-p').trim(),e=tick('au-e').trim(),pl=tick('au-pl'),er=$('#m-err');
-   if(n.length<2){er.textContent='Name is required.';return}if(!/^\d{10}$/.test(p)){er.textContent='Enter a 10-digit phone number.';return}if(e&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)){er.textContent='Enter a valid email or leave it empty.';return}
-   const u=RM.users();u.unshift({id:uid('u'),name:n,phone:'+91 '+p.slice(0,5)+' '+p.slice(5),email:e,ph:'',plan:pl,premiumUntil:pl==='Premium'?Date.now()+30*864e5:null,trialEnd:0,joined:Date.now(),lastActive:Date.now(),status:'Active'});RM.saveUsers(u);closeM();refresh();toast(n+' added')},
- togPrem:el=>{const u=RM.users().find(x=>x.id===el.dataset.id);if(u.plan==='Premium'&&isPrem(u)){RM.updateUser(u.id,{plan:'Free',premiumUntil:null,trialEnd:0});toast(u.name+' moved to Free')}else{RM.updateUser(u.id,{plan:'Premium',premiumUntil:Date.now()+30*864e5});toast(u.name+' is now Premium for 30 days')}refresh()},
- block:el=>{const u=RM.users().find(x=>x.id===el.dataset.id);RM.updateUser(u.id,{status:u.status==='Blocked'?'Active':'Blocked'});toast(u.name+(u.status==='Blocked'?' unblocked':' blocked'));refresh()},
- delUser:el=>{const u=RM.users().find(x=>x.id===el.dataset.id);if(!confirm('Delete '+u.name+'? Their account will be removed.'))return;RM.saveUsers(RM.users().filter(x=>x.id!==u.id));RM.del('data.'+u.id);refresh();toast(u.name+' deleted')},
- refund:el=>{const p=RM.payments().find(x=>x.id===el.dataset.id);if(!confirm('Refund '+money(p.amount)+' to '+p.user+'? Their Premium will end.'))return;
-   RM.savePayments(RM.payments().map(x=>x.id===p.id?Object.assign({},x,{status:'Refunded'}):x));if(p.userId&&RM.users().some(u=>u.id===p.userId))RM.updateUser(p.userId,{plan:'Free',premiumUntil:null});refresh();toast('Refunded '+p.txn)},
+ addUser:()=>toast('Users must register in the User App.'),
+ saveUser:()=>toast('Users must register in the User App.'),
+ togPrem:async el=>{try{const u=RM.users().find(x=>x.id===el.dataset.id);const patch=u.plan==='Premium'&&isPrem(u)?{plan:'Free',premiumUntil:null,trialEnd:0}:{plan:'Premium',premiumUntil:Date.now()+30*864e5};await FB.db.collection('users').doc(u.id).update(patch);toast('Plan updated');}catch(e){cloudError(e);}},
+ block:async el=>{try{const u=RM.users().find(x=>x.id===el.dataset.id);await FB.db.collection('users').doc(u.id).update({status:u.status==='Blocked'?'Active':'Blocked'});toast('Status updated');}catch(e){cloudError(e);}},
+ delUser:()=>toast('Account deletion requires Firebase Console administration.'),refund:()=>toast('Real payments are disabled.'),
  maint:()=>{const s=RM.settings();s.maintenance=!s.maintenance;RM.saveSettings(s);refresh();toast(s.maintenance?'Maintenance mode is ON. Clients see the updating screen.':'Maintenance mode is OFF')},
  annPub:()=>{const m=tick('an').trim();if(!m){toast('Write a message first');return}const s=RM.settings();s.announcement=m;s.announcementOn=true;RM.saveSettings(s);refresh();toast('Announcement published')},
  annClear:()=>{const s=RM.settings();s.announcementOn=false;s.announcement='';RM.saveSettings(s);refresh();toast('Banner removed')},
@@ -270,9 +246,7 @@ const ACT={
    Object.assign(s,{priceMonthly:pm,priceYearly:py,trialDays:td,budgetDefault:bd,limits:{vendors:lv,family:lf}});RM.saveSettings(s);toast('Saved. Clients use the new prices right away.')},
  lang:el=>{const s=RM.settings(),l=el.dataset.v,on=Object.keys(s.langs).filter(k=>s.langs[k]!==false);if(l==='English'){toast('English is always on');return}
    s.langs[l]=s.langs[l]===false;RM.saveSettings(s);refresh()},
- savePin:()=>{const p=tick('np').trim();if(!/^\d{4,6}$/.test(p)){$('#np-err').textContent='PIN must be 4 to 6 digits.';return}const s=RM.settings();s.adminPin=p;RM.saveSettings(s);$('#np').value='';$('#np-err').textContent='';toast('PIN changed. Use it next time you log in.')},
- clearDemo:()=>{if(!confirm('Remove all sample users and payments?'))return;RM.clearDemo();refresh();toast('Sample data removed')},
- wipe:()=>{if(!confirm('Reset ALL RozMate demo data in this browser, including clients?'))return;Object.keys(localStorage).filter(k=>k.indexOf('rozmate.v1.')===0).forEach(k=>localStorage.removeItem(k));A.in=false;render();toast('Everything was reset')},
+ savePin:()=>toast('Use Firebase account password.'),clearDemo:()=>toast('No demo records.'),wipe:()=>toast('Bulk deletion disabled.'),
  addTpl:()=>modal(`<h2>Add festival template</h2><label class="f" for="tp-n">Template name</label><input class="in" id="tp-n" placeholder="Holi wishes"><label class="f" for="tp-m">Message</label><textarea class="in" id="tp-m" rows="4" maxlength="240"></textarea><div class="err" id="m-err"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-a="saveTpl">Save template</button><button class="btn alt" data-a="closeM">Cancel</button></div>`),
  saveTpl:()=>{const n=tick('tp-n').trim(),m=tick('tp-m').trim();if(!n||!m){$('#m-err').textContent='Name and message are required.';return}const T=RM.templates();T.unshift({id:uid('t'),name:n,festival:n,msg:m,active:true});RM.saveTemplates(T);closeM();refresh();toast('Template added')},
  tplTog:el=>{RM.saveTemplates(RM.templates().map(x=>x.id===el.dataset.id?Object.assign({},x,{active:!x.active}):x));refresh()},
@@ -289,6 +263,7 @@ document.addEventListener('input',e=>{if(e.target.id==='uq'){A.uq=e.target.value
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 window.addEventListener('storage',e=>{if(A.in&&e.key&&e.key.indexOf('rozmate.v1.')===0&&!$('#modal').children.length&&document.activeElement&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))refresh()});
 render();
+FB.auth.onAuthStateChanged(async fu=>{if(fu&&!busy&&!A.in){busy=true;try{await connectAdmin(fu);}catch(e){await FB.auth.signOut();stop();A.in=false;render();$('#l-err').textContent=e.message;}finally{busy=false;}}});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__A=A;
 })();

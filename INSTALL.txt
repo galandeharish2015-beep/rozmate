@@ -1,0 +1,6 @@
+ROZMATE CLOUD BETA PATCH — NOT A PRODUCTION RELEASE
+1. Firebase Firestore Rules: replace with firestore.rules and Publish.
+2. Copy the web folder from this patch into your EXISTING cloned rozmate repository. Merge folders and replace the five matching files. Keep .github, scripts, manifests and icons unchanged.
+3. GitHub Desktop: commit and push. Check Pages deployment success.
+4. Open user and admin web URLs in separate browser profiles. Register a new dummy user, then log in as the authorized Firebase admin. Check Users. Add a dummy expense and check it on a second device with same user credentials. Test block/unblock. Test password reset. Only distribute APK after all tests pass.
+5. Existing demo data is not migrated. Real payments, account deletion, admin-created accounts, OTP, Google login, push notifications are not implemented. Admin sees profiles, not private ledgers. Cloud ledger uses a single Firestore document per user (1 MiB limit, whole-document last-write-wins; avoid concurrent edits). Internet required. No automatic backups. Rules and live Firebase integration are untested; JavaScript syntax checked only. Ensure device clock is correct. If Firebase signup creates Auth account but profile creation fails, remove that test account in Firebase Console before retrying. Use only dummy data until privacy/security tests pass.

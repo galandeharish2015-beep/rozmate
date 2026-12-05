@@ -108,13 +108,17 @@ nav.tabs button.on{color:var(--deep);background:var(--mint2)}
 <div id="root"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
+const FB = (()=>{firebase.initializeApp({apiKey:"AIzaSyAY3ATLTd3KEAcXOsR04hirRIVmKxmp-54",authDomain:"rozmate-fcc08.firebaseapp.com",projectId:"rozmate-fcc08",storageBucket:"rozmate-fcc08.firebasestorage.app",messagingSenderId:"296800546617",appId:"1:296800546617:web:66ca289f375f7d3656c2e8"});return {auth:firebase.auth(),db:firebase.firestore()};})();
 /* RozMate shared demo store (localStorage). Client app and Super Admin share it when hosted on the same domain. */
 const RM=(()=>{
-  const P='rozmate.t1.';
-  const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-  const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v));return true}catch(e){return false}};
-  const del=k=>{try{localStorage.removeItem(P+k)}catch(e){}};
+  const memory={};
+  const get=(k,d)=>Object.prototype.hasOwnProperty.call(memory,k)?memory[k]:d;
+  const set=(k,v)=>{memory[k]=v;return true};
+  const del=k=>{delete memory[k]};
   const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const pad=n=>String(n).padStart(2,'0');
   const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -126,7 +130,7 @@ const RM=(()=>{
     return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
   const LANGS=['English','Hindi','Marathi','Tamil','Telugu','Bengali','Gujarati','Kannada','Malayalam','Punjabi'];
   const DEF={maintenance:false,priceMonthly:149,priceYearly:999,trialDays:365,announcement:'',announcementOn:false,
-    adminPin:'1234',budgetDefault:15000,limits:{vendors:3,family:2},
+    budgetDefault:15000,limits:{vendors:3,family:2},
     vendorDefaults:[]};
   const settings=()=>{const s=get('settings',{});const langs={};LANGS.forEach(l=>langs[l]=true);
     return Object.assign({},DEF,s,{langs:Object.assign(langs,s.langs||{}),limits:Object.assign({},DEF.limits,s.limits||{})})};
@@ -141,34 +145,8 @@ const RM=(()=>{
   const saveNotifications=n=>set('notifications',n);
   function updateUser(id,patch){const u=users();const i=u.findIndex(x=>x.id===id);if(i<0)return null;
     u[i]=Object.assign({},u[i],typeof patch==='function'?patch(u[i]):patch);saveUsers(u);return u[i]}
-  function seed(){
-    if(get('seeded'))return;
-    const now=Date.now(),D=864e5;
-    const names=[['Priya Sharma','9876543210'],['Rahul Mehta','9123456780'],['Amit Kumar','9988776655'],['Sneha Kulkarni','9892187654'],
-      ['Rohan Patil','9765421098'],['Aarti Deshmukh','9820134567'],['Vikram Singh','9811122334'],['Kavita Nair','9847012345'],
-      ['Suresh Iyer','9444012345'],['Meera Joshi','9822011223'],['Imran Shaikh','9930011223'],['Pooja Gupta','9810099887']];
-    const u=names.map((n,i)=>({id:'demo-u'+(i+1),name:n[0],phone:'+91 '+n[1].slice(0,5)+' '+n[1].slice(5),
-      email:n[0].toLowerCase().split(' ')[0]+'@example.com',plan:[0,1,2,4,7,9].includes(i)?'Premium':'Free',
-      premiumUntil:[0,1,2,4,7,9].includes(i)?now+(20+i)*D:null,joined:now-(i*3+2)*D,lastActive:now-(i%4===0?i*36e5:i*D*0.7),
-      status:i===6?'Blocked':'Active',demo:true}));
-    saveUsers(u);
-    const meth=['UPI','Card','UPI','NetBanking','UPI'];const pays=[];
-    const rows=[[0,'Yearly',0.1],[1,'Monthly',0.2],[2,'Yearly',0.3],[4,'Monthly',1.1],[7,'Monthly',1.3],[9,'Yearly',2.2],[0,'Monthly',2.6],[3,'Monthly',3.2],
-      [5,'Monthly',3.9],[8,'Yearly',4.4],[1,'Monthly',5.1],[2,'Monthly',5.6],[10,'Monthly',6.2],[4,'Yearly',6.8],[7,'Monthly',7.3],[9,'Monthly',8.4],[11,'Monthly',9.1]];
-    rows.forEach((r,i)=>{const ts=now-r[2]*D;let st='Success';if(i===2||i===9)st='Failed';if(i===6)st='Refunded';
-      pays.push({id:'demo-p'+i,txn:'TXN-'+(4800+i*7),userId:u[r[0]].id,user:u[r[0]].name,plan:r[1],amount:r[1]==='Yearly'?999:149,method:meth[i%5],status:st,ts})});
-    savePayments(pays);
-    saveTemplates([
-      {id:'t1',name:'Diwali wishes',festival:'Diwali',msg:'Wishing you and your family a bright and happy Diwali! May this festival of lights fill your home with joy. 🪔',active:true},
-      {id:'t2',name:'Ganesh Chaturthi',festival:'Ganesh Chaturthi',msg:'Ganpati Bappa Morya! Wishing you peace, health and prosperity this Ganesh Chaturthi. 🙏',active:true},
-      {id:'t3',name:'Eid Mubarak',festival:'Eid',msg:'Eid Mubarak! May Allah bless you and your family with happiness and peace. 🌙',active:false},
-      {id:'t4',name:'New Year',festival:'New Year',msg:'Happy New Year! Wishing you a year full of good health and savings. 🎉',active:true}]);
-    set('seeded',1);
-  }
-  function clearDemo(){
-    saveUsers(users().filter(x=>!x.demo));
-    savePayments(payments().filter(p=>!String(p.id).startsWith('demo-')));
-  }
+  function seed(){}
+  function clearDemo(){}
   return {get,set,del,uid,pad,ymd,today,money,esc,hash,LANGS,settings,saveSettings,users,saveUsers,payments,savePayments,templates,saveTemplates,notifications,saveNotifications,updateUser,seed,clearDemo};
 })();
 
@@ -229,11 +207,11 @@ function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';cl
 function dKey(id){return 'data.'+id}
 function newData(){return {expenses:[],vendors:[],bills:[],tasks:[],family:[],budget:RM.settings().budgetDefault,notifSeen:0}}
 function loadData(id){const d=RM.get(dKey(id),null);return d?Object.assign(newData(),d):newData()}
-function save(){if(S.user)RM.set(dKey(S.user.id),S.data)}
+function save(){if(!S.user||S.user.status==='Blocked')return;const id=S.user.id, value=JSON.parse(JSON.stringify(S.data));writeQueue=writeQueue.then(()=>FB.db.collection('ledgers').doc(id).set({value})).catch(cloudError);}
 function me(){const u=RM.users().find(x=>x.id===(S.user&&S.user.id));return u||S.user}
 function isPremium(u){u=u||me();if(!u)return false;return (u.plan==='Premium'&&(!u.premiumUntil||u.premiumUntil>Date.now()))||(u.trialEnd&&u.trialEnd>Date.now())}
 function daysLeft(ts){return Math.max(0,Math.ceil((ts-Date.now())/864e5))}
-function touch(){if(S.user)RM.updateUser(S.user.id,{lastActive:Date.now()})}
+function touch(){}
 
 /* ---------- money helpers ---------- */
 function lastDay(y,m){return new Date(y,m,0).getDate()}
@@ -311,7 +289,7 @@ function authHTML(){
    <label class="f" for="s-email">Email</label><input class="in" id="s-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
    <label class="f" for="s-phone">Phone number</label><input class="in" id="s-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
    <label class="f" for="s-pass">Password</label><input class="in" id="s-pass" type="password" autocomplete="new-password" placeholder="At least 6 characters">
-   <label style="display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:13px"><input type="checkbox" id="s-terms" checked style="width:20px;height:20px"> I agree to the Terms and Privacy Policy</label>
+   <label style="display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:13px"><input type="checkbox" id="s-terms" style="width:20px;height:20px"> I agree to use dummy data for this beta test</label>
    <div class="err" id="a-err" role="alert"></div>
    <button class="btn" data-act="doSignup">${esc(t('signup'))}</button>
    <p style="text-align:center" class="mut">Already have an account? <button class="pill" data-act="auth" data-v="login">${esc(t('login'))}</button></p></div>`;
@@ -327,59 +305,35 @@ function authHTML(){
 function langChip(){return `<button class="pill" data-act="lang">${svg('globe').replace('<svg','<svg width="16" height="16" style="vertical-align:-3px"')} ${esc(LANG_META[lang][0])}</button>`}
 function setErr(m){const e=$('#a-err');if(e)e.textContent=m}
 function emailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
-function startSession(u,fresh){
-  S.user=u;RM.set('session',u.id);S.data=loadData(u.id);
-  if(fresh&&S.data.vendors.length===0){const st=RM.settings();S.data.vendors=st.vendorDefaults.map(v=>({id:uid('v'),name:v.name,amt:v.amt,start:RM.today(),log:{}}))}
-  save();touch();S.view='home';render()}
-function newUser(o){
-  const st=RM.settings();const u=Object.assign({id:uid('u'),name:'',email:'',phone:'',ph:'',plan:'Free',premiumUntil:null,trialEnd:Date.now()+st.trialDays*864e5,joined:Date.now(),lastActive:Date.now(),status:'Active'},o);
-  const all=RM.users();all.unshift(u);RM.saveUsers(all);return u}
-function demoAccount(){
-  let u=RM.users().find(x=>x.email==='demo@rozmate.app');
-  if(!u){u=newUser({name:'Demo User',email:'demo@rozmate.app',phone:'+91 98000 00000',ph:hash('demo123')});
-    const d=newData(),now=new Date(),mk=(n,a,note,c,w)=>{const dt=new Date(now);dt.setDate(dt.getDate()-n);return {id:uid('e'),date:ymd(dt),amt:a,note,cat:c,who:w||'me'}};
-    const f1={id:uid('f'),name:'Sunita',rel:'Wife'},f2={id:uid('f'),name:'Aarav',rel:'Son'};
-    d.family=[f1,f2];
-    d.expenses=[mk(0,120,'Chai and snacks','food'),mk(0,350,'Auto fare','trans'),mk(1,1240,'Sharma Kirana','groc',f1.id),mk(1,90,'Vegetables','groc'),mk(2,480,'Lunch with team','food'),mk(3,2200,'School books','edu',f2.id),
-      mk(4,640,'Pharmacy','health'),mk(5,1800,'Shirt','shop',f1.id),mk(6,260,'Petrol','trans'),mk(7,950,'Dinner out','food'),mk(9,3100,'Groceries monthly','groc',f1.id),mk(11,420,'Medicines','health'),mk(13,780,'Movie and snacks','shop',f2.id),mk(16,300,'Auto fare','trans')];
-    const st=new Date(now);st.setDate(st.getDate()-25);const s0=ymd(st);
-    d.vendors=[{id:uid('v'),name:'Milk',amt:30,start:s0,log:{[ymd(new Date(now-3*864e5))]:'no'}},{id:uid('v'),name:'Newspaper',amt:12,start:s0,log:{}},{id:uid('v'),name:'Water can',amt:40,start:s0,log:{[ymd(new Date(now-6*864e5))]:'no'}}];
-    const due=n=>{const x=new Date(now);x.setDate(x.getDate()+n);return ymd(x)};
-    d.bills=[{id:uid('b'),name:'Electricity',amt:1860,due:due(2),rec:true,paid:false},{id:uid('b'),name:'Home loan EMI',amt:14200,due:due(5),rec:true,paid:false},{id:uid('b'),name:'Wi-Fi',amt:599,due:due(-1),rec:true,paid:false},{id:uid('b'),name:'Society maintenance',amt:2400,due:due(12),rec:false,paid:false}];
-    d.tasks=[{id:uid('t'),text:'Pay school fees',done:false,date:due(3)},{id:uid('t'),text:'Book gas cylinder',done:false,date:''},{id:uid('t'),text:'Renew insurance',done:false,date:due(9)},{id:uid('t'),text:'Call plumber',done:true,date:''}];
-    d.budget=18000;RM.set(dKey(u.id),d)}
-  startSession(u,false)}
-function doLogin(){
-  const em=($('#a-email').value||'').trim().toLowerCase(),pw=$('#a-pass').value||'';
-  if(!emailOk(em))return setErr('Enter a valid email address.');
-  if(!pw)return setErr('Enter your password.');
-  const u=RM.users().find(x=>(x.email||'').toLowerCase()===em);
-  if(!u)return setErr('No account found for this email. Create one first.');
-  if(!u.ph||u.ph!==hash(pw))return setErr('Wrong password. Use “Forgot password?” to set a new one.');
-  if(u.status==='Blocked')return setErr('This account is blocked. Contact support.');
-  startSession(u,false)}
-function doSignup(){
-  const name=$('#s-name').value.trim(),em=$('#s-email').value.trim().toLowerCase(),ph=$('#s-phone').value.trim(),pw=$('#s-pass').value;
-  if(name.length<2)return setErr('Enter your full name.');
-  if(!emailOk(em))return setErr('Enter a valid email address.');
-  if(!/^\d{10}$/.test(ph))return setErr('Enter a 10-digit mobile number.');
-  if(pw.length<6)return setErr('Password needs at least 6 characters.');
-  if(!$('#s-terms').checked)return setErr('Please accept the Terms and Privacy Policy.');
-  if(RM.users().some(x=>(x.email||'').toLowerCase()===em))return setErr('This email already has an account. Log in instead.');
-  startSession(newUser({name,email:em,phone:'+91 '+ph.slice(0,5)+' '+ph.slice(5),ph:hash(pw)}),true);toast('Welcome to RozMate!')}
-function forgot(){sheet('Reset password',`<p class="mut">Demo mode: no email is sent. Set a new password right here.</p><label class="f" for="r-em">Email</label><input class="in" id="r-em" type="email"><label class="f" for="r-pw">New password</label><input class="in" id="r-pw" type="password" placeholder="At least 6 characters"><div class="err" id="r-err"></div><button class="btn" data-act="doReset">Save new password</button>`)}
-function doReset(){const em=$('#r-em').value.trim().toLowerCase(),pw=$('#r-pw').value;const u=RM.users().find(x=>(x.email||'').toLowerCase()===em);
-  if(!u)return $('#r-err').textContent='No account found for this email.';if(pw.length<6)return $('#r-err').textContent='Password needs at least 6 characters.';
-  RM.updateUser(u.id,{ph:hash(pw)});closeSheet();toast('Password updated. Log in now.')}
-function otpSend(){const v=($('#o-id').value||'').trim();
-  if(S.otpKind==='gmail'){if(!emailOk(v))return setErr('Enter a valid Gmail address.')}else if(!/^\d{10}$/.test(v))return setErr('Enter a 10-digit mobile number.');
-  S.otpId=v;S.otpStage=1;render();const f=document.querySelector('[data-otp="0"]');if(f)f.focus()}
-function otpVerify(){const c=[...document.querySelectorAll('[data-otp]')].map(i=>i.value).join('');if(c!=='1234')return setErr('Wrong code. The demo code is 1234.');
-  const id=S.otpId;let u=S.otpKind==='gmail'?RM.users().find(x=>(x.email||'').toLowerCase()===id.toLowerCase()):RM.users().find(x=>(x.phone||'').replace(/\D/g,'').endsWith(id));
-  if(u&&u.status==='Blocked')return setErr('This account is blocked. Contact support.');
-  let fresh=false;if(!u){fresh=true;u=newUser(S.otpKind==='gmail'?{name:id.split('@')[0].replace(/^\w/,c=>c.toUpperCase()),email:id.toLowerCase()}:{name:'RozMate user',phone:'+91 '+id.slice(0,5)+' '+id.slice(5)})}
-  startSession(u,fresh)}
-function logout(){RM.del('session');S.user=null;S.data=null;S.authView='welcome';S.otpStage=0;closeSheet();render()}
+let unsub=[], busy=false, epoch=0, writeQueue=Promise.resolve();
+function clearListeners(){unsub.forEach(f=>f());unsub=[];epoch++;}
+function cloudError(e){console.error(e);toast('Cloud sync failed. Check connection or contact support.');}
+function showProfile(p){RM.saveUsers([p]);S.user=p;if(p.status==='Blocked'){S.data=newData();closeSheet();render();}}
+async function connectUser(fu, signup){
+ clearListeners(); const generation=epoch;
+ const ref=FB.db.collection('users').doc(fu.uid), ledger=FB.db.collection('ledgers').doc(fu.uid);
+ const settings=await FB.db.collection('publicConfig').doc('settings').get();
+ if(settings.exists)RM.set('settings',settings.data().value);
+ let snap=await ref.get();
+ if(!snap.exists){if(!signup)throw Error('Profile not created. Contact support.');
+ const now=Date.now(),days=Math.min(365,Math.max(0,RM.settings().trialDays));
+ await ref.set({id:fu.uid,name:signup.name,email:fu.email,phone:signup.phone,plan:'Free',premiumUntil:null,trialEnd:now+days*864e5,joined:now,lastActive:now,status:'Active'});snap=await ref.get();}
+ if(generation!==epoch)return;
+ const profile=snap.data(); if(profile.status==='Blocked')throw Error('Account blocked. Contact support.');
+ const data=await ledger.get(); if(generation!==epoch)return;
+ RM.saveUsers([profile]);S.user=profile;S.data=data.exists?Object.assign(newData(),data.data().value):newData();S.view='home';
+ await ref.update({lastActive:Date.now()});
+ for(const key of ['settings','templates','notifications'])unsub.push(FB.db.collection('publicConfig').doc(key).onSnapshot(s=>{if(s.exists)RM.set(key,s.data().value);if(S.user&&!$('#sheet').children.length)render();},cloudError));
+ unsub.push(ref.onSnapshot(s=>{if(s.exists&&S.user){const before=S.user.status;showProfile(s.data());if(before!==S.user.status)render();}},cloudError));
+ unsub.push(ledger.onSnapshot(s=>{if(s.exists&&S.user&&!s.metadata.hasPendingWrites){S.data=Object.assign(newData(),s.data().value);if(!$('#sheet').children.length&&S.user.status!=='Blocked')renderView(true);}},cloudError));
+ render();
+}
+async function doLogin(){if(busy)return;busy=true;try{const c=await FB.auth.signInWithEmailAndPassword($('#a-email').value.trim(),$('#a-pass').value);await connectUser(c.user);}catch(e){await FB.auth.signOut();clearListeners();S.user=null;S.data=null;render();setErr(e.message);}finally{busy=false;}}
+async function doSignup(){if(busy)return;const name=$('#s-name').value.trim(),email=$('#s-email').value.trim(),phone=$('#s-phone').value.trim(),pw=$('#s-pass').value;if(name.length<2||!emailOk(email)||!/^\d{10}$/.test(phone)||pw.length<6||!$('#s-terms').checked)return setErr('Check name, email, phone, password and consent.');busy=true;try{const c=await FB.auth.createUserWithEmailAndPassword(email,pw);await connectUser(c.user,{name,phone});toast('Welcome to RozMate!');}catch(e){await FB.auth.signOut();clearListeners();S.user=null;S.data=null;render();setErr(e.message);}finally{busy=false;}}
+function forgot(){sheet('Reset password',`<label class="f" for="r-em">Email</label><input class="in" id="r-em" type="email"><div class="err" id="r-err"></div><button class="btn" data-act="doReset">Send reset email</button>`)}
+async function doReset(){try{await FB.auth.sendPasswordResetEmail($('#r-em').value.trim());closeSheet();toast('If the account exists, check your email.');}catch(e){$('#r-err').textContent=e.message;}}
+function demoAccount(){setErr('Demo login disabled.');}function otpSend(){setErr('OTP not available.');}function otpVerify(){setErr('OTP not available.');}
+async function logout(){await writeQueue;clearListeners();await FB.auth.signOut();RM.saveUsers([]);S.user=null;S.data=null;S.authView='welcome';closeSheet();render();}
 
 /* ---------- views ---------- */
 function greet(){const h=new Date().getHours();return t(h<12?'gm':h<17?'ga':'ge')}
@@ -509,16 +463,8 @@ function notifSheet(){const n=RM.notifications().slice().sort((a,b)=>b.ts-a.ts);
   sheet(t('notifications'),`<div class="list">${n.map(x=>`<div class="it" style="align-items:flex-start"><div class="g"><b>${esc(x.title)}</b><span>${esc(x.message)}</span><div class="mut">${esc(new Date(x.ts).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</div></div></div>`).join('')||empty()}</div>`);
   S.data.notifSeen=Date.now();save();const b=document.querySelector('.top .dot');if(b)b.remove()}
 function unseen(){return RM.notifications().filter(n=>n.ts>(S.data.notifSeen||0)).length}
-function settingsSheet(){sheet(t('settings'),`<div class="stack"><button class="btn alt" data-act="lang">${esc(t('language'))}: ${esc(LANG_META[lang][0])}</button><button class="btn danger" data-act="resetData">Reset my data</button><button class="btn danger" data-act="delAcc">Delete my account</button><button class="btn" data-act="logout">${esc(t('logout'))}</button></div><p class="mut" style="text-align:center">RozMate demo build 1.0</p>`)}
-function payOpen(){const st=RM.settings(),amt=S.plan==='yearly'?st.priceYearly:st.priceMonthly;
-  sheet('Pay '+money(amt),`<p class="mut" style="margin-top:0">${S.plan==='yearly'?'Premium for 1 year':'Premium for 1 month'}. This is a demo checkout, so no money moves.</p>
-   <div class="pillbar" role="radiogroup">${['UPI','Card','NetBanking'].map((m,i)=>`<button class="pill ${i?'':'on'}" data-act="payMethod" data-v="${m}" role="radio" aria-checked="${i===0}">${m}</button>`).join('')}</div>
-   <button class="btn" id="paybtn" data-act="payNow" data-m="UPI" style="margin-top:14px">Pay ${money(amt)}</button>`)}
-function payNow(){const st=RM.settings(),yr=S.plan==='yearly',amt=yr?st.priceYearly:st.priceMonthly,b=$('#paybtn'),m=b.dataset.m;b.disabled=true;b.textContent='Processing…';
-  setTimeout(()=>{const u=me(),all=RM.payments();
-    all.unshift({id:uid('p'),txn:'TXN-'+Math.floor(10000+Math.random()*89999),userId:u.id,user:u.name,plan:yr?'Yearly':'Monthly',amount:amt,method:m,status:'Success',ts:Date.now()});RM.savePayments(all);
-    const base=Math.max(Date.now(),u.plan==='Premium'&&u.premiumUntil?u.premiumUntil:0);RM.updateUser(u.id,{plan:'Premium',premiumUntil:base+(yr?365:30)*864e5});
-    closeSheet();renderView();toast('Payment successful. You are Premium!')},1100)}
+function settingsSheet(){sheet(t('settings'),`<div class="stack"><button class="btn alt" data-act="lang">${esc(t('language'))}: ${esc(LANG_META[lang][0])}</button><button class="btn danger" data-act="resetData">Reset my data</button><button class="btn danger" data-act="delAcc">Request account deletion</button><button class="btn" data-act="logout">${esc(t('logout'))}</button></div><p class="mut" style="text-align:center">RozMate cloud beta</p>`)}
+function payOpen(){toast('Payments are disabled in beta.');}function payNow(){payOpen();}
 
 /* ---------- voice, scan, csv ---------- */
 function parseVoice(txt){const m=txt.match(/(\d+(?:[.,]\d+)?)/);if(!m)return null;return {amt:parseFloat(m[1].replace(',','.')),note:txt.replace(m[0],'').replace(/rupees?|rs\.?|₹/ig,'').trim()}}
@@ -588,7 +534,7 @@ const ACT={
  scan,csv,
  wish:el=>{const x=RM.templates().find(y=>y.id===el.dataset.id);if(!x)return;if(navigator.share){navigator.share({text:x.msg}).catch(()=>{})}else window.open('https://wa.me/?text='+encodeURIComponent(x.msg),'_blank')},
  resetData:()=>{S.data=newData();const st=RM.settings();S.data.vendors=st.vendorDefaults.map(v=>({id:uid('v'),name:v.name,amt:v.amt,start:RM.today(),log:{}}));save();closeSheet();go('home');toast('Your data was reset')},
- delAcc:()=>{if(!confirm('Delete your account and all data? This cannot be undone.'))return;const id=S.user.id;RM.saveUsers(RM.users().filter(u=>u.id!==id));RM.del(dKey(id));logout()}
+ delAcc:()=>toast('Contact support to delete your account.')
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f)f(el,e)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button],[role=radio]')){e.preventDefault();e.target.click()}
@@ -600,9 +546,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.user&&!
 
 /* ---------- boot ---------- */
 
-const sid=RM.get('session',null);
-if(sid){const u=RM.users().find(x=>x.id===sid);if(u){S.user=u;S.data=loadData(u.id);touch()}}
 render();
+FB.auth.onAuthStateChanged(async fu=>{if(fu&&!busy&&!S.user){busy=true;try{await connectUser(fu);}catch(e){await FB.auth.signOut();clearListeners();S.user=null;S.data=null;S.authView='login';render();setErr(e.message);}finally{busy=false;}}});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__RM_TEST={S,ACT,render};
 })();

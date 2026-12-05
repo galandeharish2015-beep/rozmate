@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function admin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'superadmin'
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+    function active(uid) {
+      return own(uid) && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.status == 'Active';
+    }
+    match /admins/{uid} {
+      allow get: if own(uid);
+      allow list, create, update, delete: if false;
+    }
+    match /users/{uid} {
+      allow get: if own(uid) || admin();
+      allow list: if admin();
+      allow create: if own(uid)
+        && request.resource.data.keys().hasOnly(['id','name','email','phone','plan','premiumUntil','trialEnd','joined','lastActive','status'])
+        && request.resource.data.id == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 120
+        && request.resource.data.phone is string && request.resource.data.phone.matches('[0-9]{10}')
+        && request.resource.data.status == 'Active' && request.resource.data.plan == 'Free'
+        && request.resource.data.premiumUntil == null
+        && request.resource.data.joined is int && request.resource.data.lastActive is int
+        && request.resource.data.joined >= request.time.toMillis() - 300000
+        && request.resource.data.joined <= request.time.toMillis() + 300000
+        && request.resource.data.lastActive == request.resource.data.joined
+        && request.resource.data.trialEnd is int
+        && request.resource.data.trialEnd >= request.resource.data.joined
+        && request.resource.data.trialEnd <= request.resource.data.joined + 31536000000;
+      allow update: if (active(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActive'])
+        && request.resource.data.lastActive is int
+        && request.resource.data.lastActive >= request.time.toMillis() - 300000
+        && request.resource.data.lastActive <= request.time.toMillis() + 300000)
+        || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','plan','premiumUntil','trialEnd']));
+      allow delete: if false;
+    }
+    match /ledgers/{uid} {
+      allow get: if active(uid);
+      allow create, update: if active(uid) && request.resource.data.keys().hasOnly(['value']) && request.resource.data.value is map;
+      allow list, delete: if false;
+    }
+    match /publicConfig/{key} {
+      allow get: if signedIn() && key in ['settings','templates','notifications'];
+      allow create, update: if admin() && key in ['settings','templates','notifications'] && request.resource.data.keys().hasOnly(['value']);
+      allow list, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
