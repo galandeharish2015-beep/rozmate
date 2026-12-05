@@ -1,0 +1,75 @@
+name: Build APKs
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: user
+            path: app
+            appId: app.rozmate.user
+            appName: RozMate
+          - kind: admin
+            path: admin
+            appId: app.rozmate.admin
+            appName: RozMate Admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check APP_URL
+        run: |
+          if [ -z "${{ vars.APP_URL }}" ]; then echo "APP_URL variable set kara (Settings > Secrets and variables > Actions > Variables)"; exit 1; fi
+      - name: Capacitor project
+        run: |
+          APP_URL="${{ vars.APP_URL }}"; APP_URL="${APP_URL%/}"
+          mkdir build && cd build
+          npm init -y >/dev/null
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          mkdir www
+          echo '<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;text-align:center;padding:40px;background:#84D5CC"><h3>RozMate</h3><p>Internet connection tapasa ani app parat ughada.</p>' > www/index.html
+          cat > capacitor.config.json <<JSON
+          {
+            "appId": "${{ matrix.appId }}",
+            "appName": "${{ matrix.appName }}",
+            "webDir": "www",
+            "server": { "url": "${APP_URL}/${{ matrix.path }}/", "cleartext": false, "allowNavigation": ["wa.me", "*.github.io"] },
+            "android": { "backgroundColor": "#84D5CC" }
+          }
+          JSON
+          npx cap add android
+          python3 -m pip install pillow
+          python3 ../scripts/make_icons.py android/app/src/main/res ../web/${{ matrix.path }}/icons/icon-512.png
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Build debug APK
+        working-directory: build/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Rename
+        run: cp build/android/app/build/outputs/apk/debug/app-debug.apk RozMate-${{ matrix.kind }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RozMate-${{ matrix.kind }}
+          path: RozMate-${{ matrix.kind }}.apk
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: apks
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-build-${{ github.run_number }}
+          name: RozMate test build ${{ github.run_number }}
+          files: apks/*.apk

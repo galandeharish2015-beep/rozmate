@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RozMate – your daily khata</title>
+<meta name="theme-color" content="#01897D">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--mint:#84D5CC;--mint2:#D5EFEA;--teal:#01897D;--deep:#00705F;--ink:#0E2B28;--paper:#FFFCF5;--bg:#EAF6F3;--line:#CFE6E1;--muted:#5A7873;--red:#C23B2B;--amber:#B97A08;--margin:#E8928A;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--mint);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi",sans-serif;font-size:15px;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#root{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);position:relative;display:flex;flex-direction:column}
+@media(min-width:520px){#root{margin:18px auto;min-height:calc(100dvh - 36px);border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,70,60,.45)}}
+.tnum{font-variant-numeric:tabular-nums}
+header.top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;background:var(--bg);position:sticky;top:0;z-index:5}
+header.top img{width:34px;height:34px;border-radius:10px}
+header.top b{font-size:19px;letter-spacing:.2px;flex:1}
+.ibtn{position:relative;width:40px;height:40px;border-radius:12px;border:0;background:var(--mint2);display:grid;place-items:center;cursor:pointer;color:var(--deep)}
+.ibtn svg{width:22px;height:22px}
+.dot{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+main{flex:1;padding:4px 16px 110px}
+h1{font-size:30px;line-height:1.12;margin:0 0 8px;font-weight:800;letter-spacing:-.3px}
+h2{font-size:20px;margin:0;font-weight:800}
+h3{font-size:15px;margin:0;font-weight:700}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:22px 0 8px}
+.sec button.lnk{border:0;background:none;color:var(--teal);font-weight:700;cursor:pointer;padding:6px 0}
+.mut{color:var(--muted);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:var(--teal);color:#fff;font-weight:700;padding:13px 18px;border-radius:14px;cursor:pointer;width:100%;font-size:16px}
+.btn:active{background:var(--deep)}
+.btn.alt{background:var(--mint2);color:var(--deep)}
+.btn.ghost{background:transparent;color:var(--deep);border:1.5px solid var(--line)}
+.btn.sm{width:auto;padding:9px 14px;font-size:14px;border-radius:12px}
+.btn.danger{background:#fff;color:var(--red);border:1.5px solid #efc9c4}
+.btn[disabled]{opacity:.5}
+.stack>*+*{margin-top:10px}
+label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 4px;color:var(--deep)}
+.in{width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:16px}
+.in:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px rgba(1,137,125,.18)}
+.err{color:var(--red);font-size:13px;margin-top:8px;min-height:18px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pillbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}
+.pill{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer;white-space:nowrap;font-size:14px}
+.pill.on{background:var(--teal);border-color:var(--teal);color:#fff}
+/* ledger page */
+.ledger{position:relative;background-color:var(--paper);border-radius:14px;padding:6px 16px 8px 46px;box-shadow:0 1px 0 #d4e7e2,0 14px 26px -16px rgba(0,80,70,.45);
+ background-image:repeating-linear-gradient(to bottom,transparent 0 31px,#d3e8e3 31px 32px);background-position:0 6px}
+.ledger::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.8}
+.ledger .l{display:flex;justify-content:space-between;align-items:center;min-height:32px;line-height:32px;gap:10px}
+.ledger .l span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ledger .date{color:var(--muted);font-size:13px}
+.ledger .total{font-size:40px;font-weight:800;line-height:64px;min-height:64px;color:var(--deep);letter-spacing:-1px}
+.ledger .amt,.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.list>.it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list>.it:last-child{border-bottom:0}
+.it .g{flex:1;min-width:0}.it .g b{display:block;overflow-wrap:anywhere}
+.it .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}
+.bar{height:10px;background:var(--mint2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.bar.warn>i{background:var(--amber)}.bar.bad>i{background:var(--red)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--mint2);color:var(--deep)}
+.chip.red{background:#f8dcd8;color:var(--red)}.chip.amber{background:#f7e7c3;color:#7a4f00}.chip.ok{background:#cdeedd;color:#12643a}
+.banner{background:#FFF1CC;border:1px solid #efd68f;color:#5e4300;padding:11px 14px;border-radius:12px;margin:6px 0 4px;font-size:14px}
+.trial{display:flex;align-items:center;gap:10px;background:var(--deep);color:#fff;border-radius:14px;padding:12px 14px;margin-top:14px}
+.trial b{flex:1;font-size:14px}.trial button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:var(--mint);color:var(--ink);cursor:pointer}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.qa button{border:0;background:#fff;border-radius:14px;padding:12px 6px;font-weight:700;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--deep);box-shadow:0 1px 0 var(--line)}
+.qa svg{width:24px;height:24px}
+.catrow{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}.catrow .n{width:96px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.catrow .bar{flex:1}.catrow .v{width:70px;text-align:right}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:8}
+@media(min-width:520px){nav.tabs{bottom:18px;border-radius:0 0 28px 28px}}
+nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;border-radius:12px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--deep);background:var(--mint2)}
+.sheetbg{position:fixed;inset:0;background:rgba(8,40,36,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:90dvh;overflow:auto;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;z-index:40;display:none;max-width:90%;text-align:center;font-size:14px}
+.auth{padding:calc(env(safe-area-inset-top) + 26px) 22px 30px;display:flex;flex-direction:column;flex:1}
+.hero-ic{width:84px;height:84px;border-radius:22px;box-shadow:0 14px 24px -12px rgba(0,80,70,.6)}
+.otp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.otp input{text-align:center;font-size:24px;font-weight:700;padding:12px 0}
+.menu .it{padding:15px 4px;cursor:pointer}.menu .it svg{width:22px;height:22px;color:var(--teal)}.menu .it .g{font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--muted);padding:4px 0;font-weight:600}
+.cal button{border:0;background:#fff;border-radius:10px;aspect-ratio:1/1;font-weight:600;cursor:pointer;position:relative;font-size:14px}
+.cal button.e{background:transparent;cursor:default}
+.cal button.td{outline:2px solid var(--teal)}.cal button.sel{background:var(--teal);color:#fff}
+.cal .ds{position:absolute;bottom:4px;left:0;right:0;display:flex;gap:3px;justify-content:center}.cal .ds i{width:5px;height:5px;border-radius:50%;background:var(--teal)}.cal .ds i.b{background:var(--red)}.cal .ds i.t{background:var(--amber)}
+.cal button.sel .ds i{background:#fff}
+.plan{border:2px solid var(--line);border-radius:16px;padding:14px;background:#fff;cursor:pointer;position:relative}
+.plan.on{border-color:var(--teal);background:#F2FBF9}
+.plan .pr{font-size:26px;font-weight:800;color:var(--deep)}
+.plan .tag{position:absolute;top:-10px;right:12px;background:var(--amber);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px}
+.chk{list-style:none;padding:0;margin:10px 0}.chk li{padding:5px 0 5px 26px;position:relative}.chk li::before{content:"✓";position:absolute;left:2px;color:var(--teal);font-weight:800}
+.chk li.no{color:var(--muted)}.chk li.no::before{content:"–";color:var(--muted)}
+.full{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.chkbox{width:26px;height:26px;border-radius:8px;border:2px solid var(--teal);background:#fff;flex:none;cursor:pointer;display:grid;place-items:center;color:#fff;padding:0}
+.chkbox.on{background:var(--teal)}
+.done b{text-decoration:line-through;color:var(--muted)}
+</style></head>
+<body>
+<div id="root"></div>
+<div id="sheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* RozMate shared demo store (localStorage). Client app and Super Admin share it when hosted on the same domain. */
+const RM=(()=>{
+  const P='rozmate.t1.';
+  const get=(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+  const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v));return true}catch(e){return false}};
+  const del=k=>{try{localStorage.removeItem(P+k)}catch(e){}};
+  const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const pad=n=>String(n).padStart(2,'0');
+  const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const today=()=>ymd(new Date());
+  const money=n=>'₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hash=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+  const LANGS=['English','Hindi','Marathi','Tamil','Telugu','Bengali','Gujarati','Kannada','Malayalam','Punjabi'];
+  const DEF={maintenance:false,priceMonthly:149,priceYearly:999,trialDays:365,announcement:'',announcementOn:false,
+    adminPin:'1234',budgetDefault:15000,limits:{vendors:3,family:2},
+    vendorDefaults:[]};
+  const settings=()=>{const s=get('settings',{});const langs={};LANGS.forEach(l=>langs[l]=true);
+    return Object.assign({},DEF,s,{langs:Object.assign(langs,s.langs||{}),limits:Object.assign({},DEF.limits,s.limits||{})})};
+  const saveSettings=s=>set('settings',s);
+  const users=()=>get('users',[]);
+  const saveUsers=u=>set('users',u);
+  const payments=()=>get('payments',[]);
+  const savePayments=p=>set('payments',p);
+  const templates=()=>get('templates',[]);
+  const saveTemplates=t=>set('templates',t);
+  const notifications=()=>get('notifications',[]);
+  const saveNotifications=n=>set('notifications',n);
+  function updateUser(id,patch){const u=users();const i=u.findIndex(x=>x.id===id);if(i<0)return null;
+    u[i]=Object.assign({},u[i],typeof patch==='function'?patch(u[i]):patch);saveUsers(u);return u[i]}
+  function seed(){
+    if(get('seeded'))return;
+    const now=Date.now(),D=864e5;
+    const names=[['Priya Sharma','9876543210'],['Rahul Mehta','9123456780'],['Amit Kumar','9988776655'],['Sneha Kulkarni','9892187654'],
+      ['Rohan Patil','9765421098'],['Aarti Deshmukh','9820134567'],['Vikram Singh','9811122334'],['Kavita Nair','9847012345'],
+      ['Suresh Iyer','9444012345'],['Meera Joshi','9822011223'],['Imran Shaikh','9930011223'],['Pooja Gupta','9810099887']];
+    const u=names.map((n,i)=>({id:'demo-u'+(i+1),name:n[0],phone:'+91 '+n[1].slice(0,5)+' '+n[1].slice(5),
+      email:n[0].toLowerCase().split(' ')[0]+'@example.com',plan:[0,1,2,4,7,9].includes(i)?'Premium':'Free',
+      premiumUntil:[0,1,2,4,7,9].includes(i)?now+(20+i)*D:null,joined:now-(i*3+2)*D,lastActive:now-(i%4===0?i*36e5:i*D*0.7),
+      status:i===6?'Blocked':'Active',demo:true}));
+    saveUsers(u);
+    const meth=['UPI','Card','UPI','NetBanking','UPI'];const pays=[];
+    const rows=[[0,'Yearly',0.1],[1,'Monthly',0.2],[2,'Yearly',0.3],[4,'Monthly',1.1],[7,'Monthly',1.3],[9,'Yearly',2.2],[0,'Monthly',2.6],[3,'Monthly',3.2],
+      [5,'Monthly',3.9],[8,'Yearly',4.4],[1,'Monthly',5.1],[2,'Monthly',5.6],[10,'Monthly',6.2],[4,'Yearly',6.8],[7,'Monthly',7.3],[9,'Monthly',8.4],[11,'Monthly',9.1]];
+    rows.forEach((r,i)=>{const ts=now-r[2]*D;let st='Success';if(i===2||i===9)st='Failed';if(i===6)st='Refunded';
+      pays.push({id:'demo-p'+i,txn:'TXN-'+(4800+i*7),userId:u[r[0]].id,user:u[r[0]].name,plan:r[1],amount:r[1]==='Yearly'?999:149,method:meth[i%5],status:st,ts})});
+    savePayments(pays);
+    saveTemplates([
+      {id:'t1',name:'Diwali wishes',festival:'Diwali',msg:'Wishing you and your family a bright and happy Diwali! May this festival of lights fill your home with joy. 🪔',active:true},
+      {id:'t2',name:'Ganesh Chaturthi',festival:'Ganesh Chaturthi',msg:'Ganpati Bappa Morya! Wishing you peace, health and prosperity this Ganesh Chaturthi. 🙏',active:true},
+      {id:'t3',name:'Eid Mubarak',festival:'Eid',msg:'Eid Mubarak! May Allah bless you and your family with happiness and peace. 🌙',active:false},
+      {id:'t4',name:'New Year',festival:'New Year',msg:'Happy New Year! Wishing you a year full of good health and savings. 🎉',active:true}]);
+    set('seeded',1);
+  }
+  function clearDemo(){
+    saveUsers(users().filter(x=>!x.demo));
+    savePayments(payments().filter(p=>!String(p.id).startsWith('demo-')));
+  }
+  return {get,set,del,uid,pad,ymd,today,money,esc,hash,LANGS,settings,saveSettings,users,saveUsers,payments,savePayments,templates,saveTemplates,notifications,saveNotifications,updateUser,seed,clearDemo};
+})();
+
+const I18N_KEYS='home spend vendors bills more tasks calendar family premium language settings wishes gm ga ge todaySpend thisMonth budget left over add save cancel delete amount note category who you received missed paid markPaid dueIn days overdue today upcoming addExpense addVendor addBill addTask addMember name perDay logout login signup upgrade monthly yearly scanBill voice exportCsv notifications empty share dueDate cat_food cat_groc cat_trans cat_bills cat_health cat_shop cat_edu cat_other'.split(' ');
+const I18N_ROWS={
+English:['Home','Expenses','Vendors','Bills','More','Tasks','Calendar','Family','Premium','Language','Settings','Festival wishes','Good morning','Good afternoon','Good evening',"Today's spend",'This month','Monthly budget','left','over budget','Add','Save','Cancel','Delete','Amount','Note','Category','Spent by','You','Received','Not received','Paid','Mark paid','Due in','days','Overdue','Today','Upcoming','Add expense','Add vendor','Add bill','Add task','Add member','Name','per day','Log out','Log in','Create account','Upgrade','Monthly','Yearly','Scan bill','Voice entry','Export CSV','Notifications','Nothing here yet.','Share','Due date','Food','Groceries','Transport','Bills','Health','Shopping','Education','Other'],
+Hindi:['होम','खर्च','वेंडर','बिल','और','काम','कैलेंडर','परिवार','प्रीमियम','भाषा','सेटिंग्स','शुभकामनाएँ','सुप्रभात','नमस्कार','शुभ संध्या','आज का खर्च','इस महीने','मासिक बजट','बाकी','बजट से ज़्यादा','जोड़ें','सहेजें','रद्द करें','हटाएँ','राशि','नोट','श्रेणी','किसने खर्च किया','आप','मिल गया','नहीं आया','चुकाया','चुकाया मार्क करें','बाकी','दिन','देर हो चुकी','आज','आने वाले','खर्च जोड़ें','वेंडर जोड़ें','बिल जोड़ें','काम जोड़ें','सदस्य जोड़ें','नाम','प्रति दिन','लॉग आउट','लॉग इन','खाता बनाएँ','अपग्रेड करें','मासिक','वार्षिक','बिल स्कैन करें','आवाज़ से जोड़ें','CSV एक्सपोर्ट','सूचनाएँ','अभी कुछ नहीं है।','शेयर करें','देय तिथि','खाना','किराना','यात्रा','बिल','स्वास्थ्य','खरीदारी','शिक्षा','अन्य'],
+Marathi:['मुख्यपृष्ठ','खर्च','विक्रेते','बिले','अधिक','कामे','कॅलेंडर','कुटुंब','प्रीमियम','भाषा','सेटिंग्ज','शुभेच्छा','शुभ सकाळ','शुभ दुपार','शुभ संध्याकाळ','आजचा खर्च','या महिन्यात','मासिक बजेट','शिल्लक','बजेटपेक्षा जास्त','जोडा','जतन करा','रद्द करा','काढून टाका','रक्कम','नोंद','प्रकार','कोणी खर्च केला','तुम्ही','मिळाले','आले नाही','भरले','भरले म्हणून नोंदवा','बाकी','दिवस','मुदत संपली','आज','येणारी','खर्च जोडा','विक्रेता जोडा','बिल जोडा','काम जोडा','सदस्य जोडा','नाव','दररोज','लॉग आउट','लॉग इन','खाते तयार करा','अपग्रेड करा','मासिक','वार्षिक','बिल स्कॅन करा','आवाजाने जोडा','CSV एक्स्पोर्ट','सूचना','अजून काही नाही.','शेअर करा','देय तारीख','खाणे','किराणा','प्रवास','बिले','आरोग्य','खरेदी','शिक्षण','इतर'],
+Tamil:['முகப்பு','செலவுகள்','விற்பனையாளர்கள்','பில்கள்','மேலும்','பணிகள்','நாட்காட்டி','குடும்பம்','பிரீமியம்','மொழி','அமைப்புகள்','வாழ்த்துகள்','காலை வணக்கம்','மதிய வணக்கம்','மாலை வணக்கம்','இன்றைய செலவு','இந்த மாதம்','மாதாந்திர பட்ஜெட்','மீதம்','பட்ஜெட்டை மீறியது','சேர்','சேமி','ரத்து','நீக்கு','தொகை','குறிப்பு','வகை','செலவழித்தவர்','நீங்கள்','பெற்றேன்','வரவில்லை','செலுத்தப்பட்டது','செலுத்தியதாகக் குறி','இன்னும்','நாட்கள்','காலதாமதம்','இன்று','வரவிருப்பவை','செலவு சேர்','விற்பனையாளர் சேர்','பில் சேர்','பணி சேர்','உறுப்பினர் சேர்','பெயர்','ஒரு நாளுக்கு','வெளியேறு','உள்நுழை','கணக்கை உருவாக்கு','மேம்படுத்து','மாதம்','ஆண்டு','பில் ஸ்கேன்','குரல் மூலம் சேர்','CSV ஏற்றுமதி','அறிவிப்புகள்','இன்னும் எதுவும் இல்லை.','பகிர்','கடைசி தேதி','உணவு','மளிகை','போக்குவரத்து','பில்கள்','ஆரோக்கியம்','ஷாப்பிங்','கல்வி','மற்றவை'],
+Telugu:['హోమ్','ఖర్చులు','విక్రేతలు','బిల్లులు','మరిన్ని','పనులు','క్యాలెండర్','కుటుంబం','ప్రీమియం','భాష','సెట్టింగ్స్','శుభాకాంక్షలు','శుభోదయం','శుభ మధ్యాహ్నం','శుభ సాయంత్రం','ఈ రోజు ఖర్చు','ఈ నెల','నెలవారీ బడ్జెట్','మిగిలింది','బడ్జెట్ దాటింది','చేర్చు','సేవ్ చేయి','రద్దు','తొలగించు','మొత్తం','గమనిక','వర్గం','ఖర్చు చేసినవారు','మీరు','అందింది','రాలేదు','చెల్లించారు','చెల్లించినట్లు గుర్తించు','ఇంకా','రోజులు','గడువు దాటింది','ఈ రోజు','రాబోయేవి','ఖర్చు చేర్చు','విక్రేతను చేర్చు','బిల్లు చేర్చు','పని చేర్చు','సభ్యుడిని చేర్చు','పేరు','రోజుకు','లాగ్ అవుట్','లాగ్ ఇన్','ఖాతా సృష్టించు','అప్‌గ్రేడ్','నెలవారీ','వార్షిక','బిల్లు స్కాన్','వాయిస్‌తో చేర్చు','CSV ఎగుమతి','నోటిఫికేషన్లు','ఇంకా ఏమీ లేదు.','షేర్ చేయి','గడువు తేదీ','ఆహారం','కిరాణా','ప్రయాణం','బిల్లులు','ఆరోగ్యం','షాపింగ్','విద్య','ఇతరాలు'],
+Bengali:['হোম','খরচ','বিক্রেতা','বিল','আরও','কাজ','ক্যালেন্ডার','পরিবার','প্রিমিয়াম','ভাষা','সেটিংস','শুভেচ্ছা','শুভ সকাল','শুভ অপরাহ্ন','শুভ সন্ধ্যা','আজকের খরচ','এই মাসে','মাসিক বাজেট','বাকি','বাজেটের বেশি','যোগ করুন','সংরক্ষণ','বাতিল','মুছুন','পরিমাণ','নোট','ধরন','কে খরচ করেছে','আপনি','পেয়েছি','আসেনি','পরিশোধিত','পরিশোধ চিহ্নিত করুন','বাকি','দিন','মেয়াদ পেরিয়েছে','আজ','আসন্ন','খরচ যোগ করুন','বিক্রেতা যোগ করুন','বিল যোগ করুন','কাজ যোগ করুন','সদস্য যোগ করুন','নাম','প্রতিদিন','লগ আউট','লগ ইন','অ্যাকাউন্ট খুলুন','আপগ্রেড','মাসিক','বার্ষিক','বিল স্ক্যান','কণ্ঠে যোগ করুন','CSV এক্সপোর্ট','বিজ্ঞপ্তি','এখনও কিছু নেই।','শেয়ার','শেষ তারিখ','খাবার','মুদি','যাতায়াত','বিল','স্বাস্থ্য','কেনাকাটা','শিক্ষা','অন্যান্য'],
+Gujarati:['હોમ','ખર્ચ','વિક્રેતા','બિલ','વધુ','કામ','કેલેન્ડર','પરિવાર','પ્રીમિયમ','ભાષા','સેટિંગ્સ','શુભેચ્છાઓ','સુપ્રભાત','શુભ બપોર','શુભ સાંજ','આજનો ખર્ચ','આ મહિને','માસિક બજેટ','બાકી','બજેટથી વધુ','ઉમેરો','સાચવો','રદ કરો','કાઢી નાખો','રકમ','નોંધ','શ્રેણી','કોણે ખર્ચ કર્યો','તમે','મળ્યું','આવ્યું નથી','ચૂકવ્યું','ચૂકવ્યું તરીકે નોંધો','બાકી','દિવસ','મુદત વીતી','આજે','આવનાર','ખર્ચ ઉમેરો','વિક્રેતા ઉમેરો','બિલ ઉમેરો','કામ ઉમેરો','સભ્ય ઉમેરો','નામ','દરરોજ','લૉગ આઉટ','લૉગ ઇન','ખાતું બનાવો','અપગ્રેડ','માસિક','વાર્ષિક','બિલ સ્કેન','અવાજથી ઉમેરો','CSV એક્સપોર્ટ','સૂચનાઓ','હજી કંઈ નથી.','શેર કરો','નિયત તારીખ','ખોરાક','કરિયાણું','મુસાફરી','બિલ','આરોગ્ય','ખરીદી','શિક્ષણ','અન્ય'],
+Kannada:['ಮುಖಪುಟ','ಖರ್ಚುಗಳು','ಮಾರಾಟಗಾರರು','ಬಿಲ್‌ಗಳು','ಇನ್ನಷ್ಟು','ಕೆಲಸಗಳು','ಕ್ಯಾಲೆಂಡರ್','ಕುಟುಂಬ','ಪ್ರೀಮಿಯಂ','ಭಾಷೆ','ಸೆಟ್ಟಿಂಗ್‌ಗಳು','ಶುಭಾಶಯಗಳು','ಶುಭೋದಯ','ಶುಭ ಮಧ್ಯಾಹ್ನ','ಶುಭ ಸಂಜೆ','ಇಂದಿನ ಖರ್ಚು','ಈ ತಿಂಗಳು','ಮಾಸಿಕ ಬಜೆಟ್','ಉಳಿದಿದೆ','ಬಜೆಟ್ ಮೀರಿದೆ','ಸೇರಿಸಿ','ಉಳಿಸಿ','ರದ್ದು','ಅಳಿಸಿ','ಮೊತ್ತ','ಟಿಪ್ಪಣಿ','ವರ್ಗ','ಖರ್ಚು ಮಾಡಿದವರು','ನೀವು','ಬಂತು','ಬರಲಿಲ್ಲ','ಪಾವತಿಸಲಾಗಿದೆ','ಪಾವತಿ ಎಂದು ಗುರುತಿಸಿ','ಇನ್ನು','ದಿನಗಳು','ಗಡುವು ಮೀರಿದೆ','ಇಂದು','ಮುಂಬರುವ','ಖರ್ಚು ಸೇರಿಸಿ','ಮಾರಾಟಗಾರರನ್ನು ಸೇರಿಸಿ','ಬಿಲ್ ಸೇರಿಸಿ','ಕೆಲಸ ಸೇರಿಸಿ','ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ','ಹೆಸರು','ದಿನಕ್ಕೆ','ಲಾಗ್ ಔಟ್','ಲಾಗ್ ಇನ್','ಖಾತೆ ತೆರೆಯಿರಿ','ಅಪ್‌ಗ್ರೇಡ್','ಮಾಸಿಕ','ವಾರ್ಷಿಕ','ಬಿಲ್ ಸ್ಕ್ಯಾನ್','ಧ್ವನಿಯಿಂದ ಸೇರಿಸಿ','CSV ರಫ್ತು','ಅಧಿಸೂಚನೆಗಳು','ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.','ಹಂಚಿಕೊಳ್ಳಿ','ಕೊನೆಯ ದಿನಾಂಕ','ಆಹಾರ','ದಿನಸಿ','ಪ್ರಯಾಣ','ಬಿಲ್‌ಗಳು','ಆರೋಗ್ಯ','ಶಾಪಿಂಗ್','ಶಿಕ್ಷಣ','ಇತರೆ'],
+Malayalam:['ഹോം','ചെലവുകൾ','വിൽപ്പനക്കാർ','ബില്ലുകൾ','കൂടുതൽ','ജോലികൾ','കലണ്ടർ','കുടുംബം','പ്രീമിയം','ഭാഷ','ക്രമീകരണങ്ങൾ','ആശംസകൾ','സുപ്രഭാതം','ശുഭ ഉച്ച','ശുഭ സായാഹ്നം','ഇന്നത്തെ ചെലവ്','ഈ മാസം','പ്രതിമാസ ബജറ്റ്','ബാക്കി','ബജറ്റ് കവിഞ്ഞു','ചേർക്കുക','സേവ് ചെയ്യുക','റദ്ദാക്കുക','ഇല്ലാതാക്കുക','തുക','കുറിപ്പ്','വിഭാഗം','ചെലവാക്കിയത്','നിങ്ങൾ','കിട്ടി','വന്നില്ല','അടച്ചു','അടച്ചതായി രേഖപ്പെടുത്തുക','ഇനി','ദിവസം','കാലാവധി കഴിഞ്ഞു','ഇന്ന്','വരാനിരിക്കുന്നവ','ചെലവ് ചേർക്കുക','വിൽപ്പനക്കാരനെ ചേർക്കുക','ബിൽ ചേർക്കുക','ജോലി ചേർക്കുക','അംഗത്തെ ചേർക്കുക','പേര്','പ്രതിദിനം','ലോഗ് ഔട്ട്','ലോഗിൻ','അക്കൗണ്ട് ഉണ്ടാക്കുക','അപ്ഗ്രേഡ്','പ്രതിമാസം','വാർഷികം','ബിൽ സ്കാൻ','ശബ്ദം കൊണ്ട് ചേർക്കുക','CSV എക്സ്പോർട്ട്','അറിയിപ്പുകൾ','ഇതുവരെ ഒന്നുമില്ല.','പങ്കിടുക','അവസാന തീയതി','ഭക്ഷണം','പലചരക്ക്','യാത്ര','ബില്ലുകൾ','ആരോഗ്യം','ഷോപ്പിംഗ്','വിദ്യാഭ്യാസം','മറ്റുള്ളവ'],
+Punjabi:['ਹੋਮ','ਖਰਚੇ','ਵਿਕਰੇਤਾ','ਬਿੱਲ','ਹੋਰ','ਕੰਮ','ਕੈਲੰਡਰ','ਪਰਿਵਾਰ','ਪ੍ਰੀਮੀਅਮ','ਭਾਸ਼ਾ','ਸੈਟਿੰਗਾਂ','ਸ਼ੁਭਕਾਮਨਾਵਾਂ','ਸ਼ੁਭ ਸਵੇਰ','ਸ਼ੁਭ ਦੁਪਹਿਰ','ਸ਼ੁਭ ਸ਼ਾਮ','ਅੱਜ ਦਾ ਖਰਚ','ਇਸ ਮਹੀਨੇ','ਮਹੀਨਾਵਾਰ ਬਜਟ','ਬਾਕੀ','ਬਜਟ ਤੋਂ ਵੱਧ','ਜੋੜੋ','ਸੰਭਾਲੋ','ਰੱਦ ਕਰੋ','ਹਟਾਓ','ਰਕਮ','ਨੋਟ','ਸ਼੍ਰੇਣੀ','ਕਿਸ ਨੇ ਖਰਚ ਕੀਤਾ','ਤੁਸੀਂ','ਮਿਲ ਗਿਆ','ਨਹੀਂ ਆਇਆ','ਭੁਗਤਾਨ ਹੋਇਆ','ਭੁਗਤਾਨ ਦਰਜ ਕਰੋ','ਬਾਕੀ','ਦਿਨ','ਮਿਆਦ ਲੰਘ ਗਈ','ਅੱਜ','ਆਉਣ ਵਾਲੇ','ਖਰਚ ਜੋੜੋ','ਵਿਕਰੇਤਾ ਜੋੜੋ','ਬਿੱਲ ਜੋੜੋ','ਕੰਮ ਜੋੜੋ','ਮੈਂਬਰ ਜੋੜੋ','ਨਾਮ','ਪ੍ਰਤੀ ਦਿਨ','ਲੌਗ ਆਊਟ','ਲੌਗ ਇਨ','ਖਾਤਾ ਬਣਾਓ','ਅੱਪਗ੍ਰੇਡ','ਮਹੀਨਾਵਾਰ','ਸਾਲਾਨਾ','ਬਿੱਲ ਸਕੈਨ','ਆਵਾਜ਼ ਨਾਲ ਜੋੜੋ','CSV ਐਕਸਪੋਰਟ','ਸੂਚਨਾਵਾਂ','ਅਜੇ ਕੁਝ ਨਹੀਂ।','ਸਾਂਝਾ ਕਰੋ','ਆਖਰੀ ਤਾਰੀਖ','ਖਾਣਾ','ਕਰਿਆਨਾ','ਸਫ਼ਰ','ਬਿੱਲ','ਸਿਹਤ','ਖਰੀਦਦਾਰੀ','ਪੜ੍ਹਾਈ','ਹੋਰ']
+};
+const I18N={};
+Object.keys(I18N_ROWS).forEach(l=>{I18N[l]={};I18N_KEYS.forEach((k,i)=>I18N[l][k]=I18N_ROWS[l][i])});
+const LANG_META={English:['English','en-IN'],Hindi:['हिन्दी','hi-IN'],Marathi:['मराठी','mr-IN'],Tamil:['தமிழ்','ta-IN'],Telugu:['తెలుగు','te-IN'],Bengali:['বাংলা','bn-IN'],Gujarati:['ગુજરાતી','gu-IN'],Kannada:['ಕನ್ನಡ','kn-IN'],Malayalam:['മലയാളം','ml-IN'],Punjabi:['ਪੰਜਾਬੀ','pa-IN']};
+
+</script>
+<script>
+(function(){
+'use strict';
+const {esc,money,ymd,pad,uid,hash}=RM;
+const $=s=>document.querySelector(s);
+const IC={
+ home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
+ spend:'<path d="M3 7h16a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-4v4"/><circle cx="16.5" cy="14" r="1.2"/>',
+ vendors:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4h4v4"/>',
+ bills:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+ bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+ scan:'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M7 12h10"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ tasks:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ fam:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 015 5"/>',
+ crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+ gift:'<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8c-3 0-4-4-1.5-4S12 8 12 8zm0 0c3 0 4-4 1.5-4S12 8 12 8z"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+ dl:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>'};
+const svg=(n,sw)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ---------- state ---------- */
+let lang=RM.get('lang','English'); if(!I18N[lang])lang='English';
+const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.English[k]||k;
+const locale=()=>LANG_META[lang][1];
+let S={user:null,data:null,view:'home',exFilter:'month',cal:null,calSel:RM.today(),authView:'welcome',otpStage:0,otpId:''};
+const CATS=['food','groc','trans','bills','health','shop','edu','other'];
+const catName=c=>t('cat_'+c);
+
+function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2400)}
+function dKey(id){return 'data.'+id}
+function newData(){return {expenses:[],vendors:[],bills:[],tasks:[],family:[],budget:RM.settings().budgetDefault,notifSeen:0}}
+function loadData(id){const d=RM.get(dKey(id),null);return d?Object.assign(newData(),d):newData()}
+function save(){if(S.user)RM.set(dKey(S.user.id),S.data)}
+function me(){const u=RM.users().find(x=>x.id===(S.user&&S.user.id));return u||S.user}
+function isPremium(u){u=u||me();if(!u)return false;return (u.plan==='Premium'&&(!u.premiumUntil||u.premiumUntil>Date.now()))||(u.trialEnd&&u.trialEnd>Date.now())}
+function daysLeft(ts){return Math.max(0,Math.ceil((ts-Date.now())/864e5))}
+function touch(){if(S.user)RM.updateUser(S.user.id,{lastActive:Date.now()})}
+
+/* ---------- money helpers ---------- */
+function lastDay(y,m){return new Date(y,m,0).getDate()}
+function vendorOn(v,date){return date>=v.start&&date<=RM.today()&&v.log[date]!=='no'}
+function vendorMonth(v,ym){
+  const [y,m]=ym.split('-').map(Number);let n=0;
+  for(let d=1;d<=lastDay(y,m);d++){const k=ym+'-'+pad(d);if(vendorOn(v,k))n++}
+  return n*v.amt}
+function spendOf(prefix){
+  let s=0;const d=S.data;
+  d.expenses.forEach(e=>{if(e.date.startsWith(prefix))s+=e.amt});
+  d.vendors.forEach(v=>{s+=prefix.length===10?(vendorOn(v,prefix)?v.amt:0):vendorMonth(v,prefix)});
+  return s}
+function itemsOn(date){
+  const a=S.data.expenses.filter(e=>e.date===date).map(e=>({note:e.note,amt:e.amt,kind:'e',id:e.id}));
+  S.data.vendors.forEach(v=>{if(vendorOn(v,date))a.push({note:v.name,amt:v.amt,kind:'v'})});
+  return a}
+function fmtDate(s,opt){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(locale(),opt||{day:'numeric',month:'short'})}
+function diffDays(s){const [y,m,d]=s.split('-').map(Number);const a=new Date(y,m-1,d),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5)}
+function addMonth(s){const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m,Math.min(d,lastDay(y+(m===12?1:0),(m%12)+1)));return ymd(dt)}
+
+/* ---------- gate ---------- */
+function gate(){
+  const st=RM.settings();
+  if(st.maintenance){return `<div class="full"><img src="icons/icon-192.png" width="84" height="84" alt="" style="border-radius:22px"><h1 style="margin-top:18px">We're updating RozMate</h1><p class="mut" style="max-width:280px">Your data is safe. Please try again in a few minutes.</p><button class="btn sm" data-act="reload" style="margin-top:12px">Try again</button></div>`}
+  if(S.user){const u=me();if(u&&u.status==='Blocked'){return `<div class="full"><h1>Account blocked</h1><p class="mut" style="max-width:290px">Your account has been blocked by the RozMate team. Contact support to get it restored.</p><button class="btn sm" data-act="logout" style="margin-top:12px">${esc(t('logout'))}</button></div>`}}
+  return ''}
+
+/* ---------- render shell ---------- */
+function render(){
+  const g=gate();
+  if(S.user&&!RM.users().find(x=>x.id===S.user.id)){S.user=null;RM.del('session')}
+  const root=$('#root');
+  if(!S.user){root.innerHTML=authHTML()+g;return}
+  const u=me(),notifs=unseen();
+  const tabs=[['home','home'],['spend','spend'],['vendors','vendors'],['bills','bills'],['more','more']];
+  root.innerHTML=`<header class="top"><img src="icons/icon-192.png" alt=""><b>RozMate</b>
+   <button class="ibtn" data-act="notifs" aria-label="${esc(t('notifications'))}">${svg('bell')}${notifs?`<span class="dot">${notifs}</span>`:''}</button>
+   <button class="ibtn" data-act="lang" aria-label="${esc(t('language'))}">${svg('globe')}</button></header>
+   <main id="view">${viewHTML()}</main>
+   <nav class="tabs">${tabs.map(([id,ic])=>`<button data-act="go" data-v="${id}" class="${tabOn(id)?'on':''}">${svg(ic)}<span>${esc(t(id==='spend'?'spend':id))}</span></button>`).join('')}</nav>${g}`;
+  window.scrollTo(0,0)}
+function tabOn(id){const sub=['tasks','calendar','family','premium','wishes'];return S.view===id||(id==='more'&&sub.includes(S.view))}
+function renderView(keepScroll){const y=window.scrollY;const v=$('#view');if(!v){render();return}v.innerHTML=viewHTML();
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',tabOn(b.dataset.v)));if(keepScroll)window.scrollTo(0,y);else window.scrollTo(0,0)}
+function viewHTML(){const f={home:vHome,spend:vSpend,vendors:vVendors,bills:vBills,more:vMore,tasks:vTasks,calendar:vCal,family:vFamily,premium:vPremium,wishes:vWishes}[S.view]||vHome;return f()}
+function go(v){S.view=v;renderView()}
+function sec(title,btn){return `<div class="sec"><h2>${esc(title)}</h2>${btn||''}</div>`}
+function addBtn(act,label){return `<button class="btn sm" data-act="${act}">${svg('plus',2.4).replace('<svg','<svg width="16" height="16"')} ${esc(label)}</button>`}
+function empty(){return `<div class="empty">${esc(t('empty'))}</div>`}
+
+/* ---------- sheets ---------- */
+function sheet(title,body){$('#sheet').innerHTML=`<div class="sheetbg" data-act="sheetbg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="hd"><h2>${esc(title)}</h2><button class="ibtn" data-act="close" aria-label="Close">${svg('x')}</button></div>${body}</div></div>`;
+  const f=$('#sheet input,#sheet select');if(f&&matchMedia('(pointer:fine)').matches)f.focus()}
+function closeSheet(){$('#sheet').innerHTML=''}
+
+/* ---------- auth ---------- */
+function authHTML(){
+  const a=S.authView,L=langChip();
+  if(a==='welcome')return `<div class="auth"><div style="display:flex;justify-content:flex-end">${L}</div>
+   <div style="flex:1;display:flex;flex-direction:column;justify-content:center"><img class="hero-ic" src="icons/icon-512.png" alt="RozMate">
+   <h1 style="margin-top:22px">Your daily khata,<br>without the typing.</h1>
+   <p class="mut" style="font-size:16px;max-width:320px">Expenses, milk and newspaper vendors, bills and tasks in one place. Set a vendor once and RozMate adds it every day.</p></div>
+   <div class="stack"><button class="btn" data-act="auth" data-v="signup">${esc(t('signup'))}</button><button class="btn alt" data-act="auth" data-v="login">${esc(t('login'))}</button></div></div>`;
+  if(a==='login')return `<div class="auth"><div style="display:flex;justify-content:space-between;align-items:center"><button class="ibtn" data-act="auth" data-v="welcome" aria-label="Back">${svg('chev').replace('<svg','<svg style="transform:scaleX(-1)"')}</button>${L}</div>
+   <h1 style="margin-top:22px">${esc(t('login'))}</h1><p class="mut">Welcome back. Pick up where you left off.</p>
+   <label class="f" for="a-email">Email</label><input class="in" id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+   <label class="f" for="a-pass">Password</label><input class="in" id="a-pass" type="password" autocomplete="current-password" placeholder="••••••">
+   <div class="err" id="a-err" role="alert"></div>
+   <div class="stack"><button class="btn" data-act="doLogin">${esc(t('login'))}</button></div>
+   <p style="text-align:center;margin-top:16px"><button class="pill" data-act="forgot">Forgot password?</button> <button class="pill" data-act="auth" data-v="signup">${esc(t('signup'))}</button></p></div>`;
+  if(a==='signup')return `<div class="auth"><div style="display:flex;justify-content:space-between;align-items:center"><button class="ibtn" data-act="auth" data-v="welcome" aria-label="Back">${svg('chev').replace('<svg','<svg style="transform:scaleX(-1)"')}</button>${L}</div>
+   <h1 style="margin-top:22px">${esc(t('signup'))}</h1><p class="mut">Free for ${RM.settings().trialDays} days with every Premium feature. No card needed.</p>
+   <label class="f" for="s-name">${esc(t('name'))}</label><input class="in" id="s-name" autocomplete="name" placeholder="Harish Patil">
+   <label class="f" for="s-email">Email</label><input class="in" id="s-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+   <label class="f" for="s-phone">Phone number</label><input class="in" id="s-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+   <label class="f" for="s-pass">Password</label><input class="in" id="s-pass" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+   <label style="display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:13px"><input type="checkbox" id="s-terms" checked style="width:20px;height:20px"> I agree to the Terms and Privacy Policy</label>
+   <div class="err" id="a-err" role="alert"></div>
+   <button class="btn" data-act="doSignup">${esc(t('signup'))}</button>
+   <p style="text-align:center" class="mut">Already have an account? <button class="pill" data-act="auth" data-v="login">${esc(t('login'))}</button></p></div>`;
+  if(a==='otp')return `<div class="auth"><div style="display:flex;justify-content:space-between;align-items:center"><button class="ibtn" data-act="auth" data-v="login" aria-label="Back">${svg('chev').replace('<svg','<svg style="transform:scaleX(-1)"')}</button>${L}</div>
+   <h1 style="margin-top:22px">${S.otpStage?'Enter the code':(S.otpKind==='gmail'?'Continue with Gmail':'Continue with phone')}</h1>
+   ${S.otpStage?`<p class="mut">We sent a 4-digit code to ${esc(S.otpId)}. In this demo the code is <b>1234</b>.</p>
+     <div class="otp">${[0,1,2,3].map(i=>`<input class="in" inputmode="numeric" maxlength="1" data-otp="${i}" aria-label="Digit ${i+1}">`).join('')}</div>
+     <div class="err" id="a-err" role="alert"></div><button class="btn" data-act="otpVerify">Verify and continue</button>`
+   :`<label class="f" for="o-id">${S.otpKind==='gmail'?'Gmail address':'Mobile number'}</label>
+     <input class="in" id="o-id" ${S.otpKind==='gmail'?'type="email" inputmode="email" placeholder="you@gmail.com"':'type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"'}>
+     <div class="err" id="a-err" role="alert"></div><button class="btn" data-act="otpSend">Send code</button>`}</div>`;
+  return ''}
+function langChip(){return `<button class="pill" data-act="lang">${svg('globe').replace('<svg','<svg width="16" height="16" style="vertical-align:-3px"')} ${esc(LANG_META[lang][0])}</button>`}
+function setErr(m){const e=$('#a-err');if(e)e.textContent=m}
+function emailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
+function startSession(u,fresh){
+  S.user=u;RM.set('session',u.id);S.data=loadData(u.id);
+  if(fresh&&S.data.vendors.length===0){const st=RM.settings();S.data.vendors=st.vendorDefaults.map(v=>({id:uid('v'),name:v.name,amt:v.amt,start:RM.today(),log:{}}))}
+  save();touch();S.view='home';render()}
+function newUser(o){
+  const st=RM.settings();const u=Object.assign({id:uid('u'),name:'',email:'',phone:'',ph:'',plan:'Free',premiumUntil:null,trialEnd:Date.now()+st.trialDays*864e5,joined:Date.now(),lastActive:Date.now(),status:'Active'},o);
+  const all=RM.users();all.unshift(u);RM.saveUsers(all);return u}
+function demoAccount(){
+  let u=RM.users().find(x=>x.email==='demo@rozmate.app');
+  if(!u){u=newUser({name:'Demo User',email:'demo@rozmate.app',phone:'+91 98000 00000',ph:hash('demo123')});
+    const d=newData(),now=new Date(),mk=(n,a,note,c,w)=>{const dt=new Date(now);dt.setDate(dt.getDate()-n);return {id:uid('e'),date:ymd(dt),amt:a,note,cat:c,who:w||'me'}};
+    const f1={id:uid('f'),name:'Sunita',rel:'Wife'},f2={id:uid('f'),name:'Aarav',rel:'Son'};
+    d.family=[f1,f2];
+    d.expenses=[mk(0,120,'Chai and snacks','food'),mk(0,350,'Auto fare','trans'),mk(1,1240,'Sharma Kirana','groc',f1.id),mk(1,90,'Vegetables','groc'),mk(2,480,'Lunch with team','food'),mk(3,2200,'School books','edu',f2.id),
+      mk(4,640,'Pharmacy','health'),mk(5,1800,'Shirt','shop',f1.id),mk(6,260,'Petrol','trans'),mk(7,950,'Dinner out','food'),mk(9,3100,'Groceries monthly','groc',f1.id),mk(11,420,'Medicines','health'),mk(13,780,'Movie and snacks','shop',f2.id),mk(16,300,'Auto fare','trans')];
+    const st=new Date(now);st.setDate(st.getDate()-25);const s0=ymd(st);
+    d.vendors=[{id:uid('v'),name:'Milk',amt:30,start:s0,log:{[ymd(new Date(now-3*864e5))]:'no'}},{id:uid('v'),name:'Newspaper',amt:12,start:s0,log:{}},{id:uid('v'),name:'Water can',amt:40,start:s0,log:{[ymd(new Date(now-6*864e5))]:'no'}}];
+    const due=n=>{const x=new Date(now);x.setDate(x.getDate()+n);return ymd(x)};
+    d.bills=[{id:uid('b'),name:'Electricity',amt:1860,due:due(2),rec:true,paid:false},{id:uid('b'),name:'Home loan EMI',amt:14200,due:due(5),rec:true,paid:false},{id:uid('b'),name:'Wi-Fi',amt:599,due:due(-1),rec:true,paid:false},{id:uid('b'),name:'Society maintenance',amt:2400,due:due(12),rec:false,paid:false}];
+    d.tasks=[{id:uid('t'),text:'Pay school fees',done:false,date:due(3)},{id:uid('t'),text:'Book gas cylinder',done:false,date:''},{id:uid('t'),text:'Renew insurance',done:false,date:due(9)},{id:uid('t'),text:'Call plumber',done:true,date:''}];
+    d.budget=18000;RM.set(dKey(u.id),d)}
+  startSession(u,false)}
+function doLogin(){
+  const em=($('#a-email').value||'').trim().toLowerCase(),pw=$('#a-pass').value||'';
+  if(!emailOk(em))return setErr('Enter a valid email address.');
+  if(!pw)return setErr('Enter your password.');
+  const u=RM.users().find(x=>(x.email||'').toLowerCase()===em);
+  if(!u)return setErr('No account found for this email. Create one first.');
+  if(!u.ph||u.ph!==hash(pw))return setErr('Wrong password. Use “Forgot password?” to set a new one.');
+  if(u.status==='Blocked')return setErr('This account is blocked. Contact support.');
+  startSession(u,false)}
+function doSignup(){
+  const name=$('#s-name').value.trim(),em=$('#s-email').value.trim().toLowerCase(),ph=$('#s-phone').value.trim(),pw=$('#s-pass').value;
+  if(name.length<2)return setErr('Enter your full name.');
+  if(!emailOk(em))return setErr('Enter a valid email address.');
+  if(!/^\d{10}$/.test(ph))return setErr('Enter a 10-digit mobile number.');
+  if(pw.length<6)return setErr('Password needs at least 6 characters.');
+  if(!$('#s-terms').checked)return setErr('Please accept the Terms and Privacy Policy.');
+  if(RM.users().some(x=>(x.email||'').toLowerCase()===em))return setErr('This email already has an account. Log in instead.');
+  startSession(newUser({name,email:em,phone:'+91 '+ph.slice(0,5)+' '+ph.slice(5),ph:hash(pw)}),true);toast('Welcome to RozMate!')}
+function forgot(){sheet('Reset password',`<p class="mut">Demo mode: no email is sent. Set a new password right here.</p><label class="f" for="r-em">Email</label><input class="in" id="r-em" type="email"><label class="f" for="r-pw">New password</label><input class="in" id="r-pw" type="password" placeholder="At least 6 characters"><div class="err" id="r-err"></div><button class="btn" data-act="doReset">Save new password</button>`)}
+function doReset(){const em=$('#r-em').value.trim().toLowerCase(),pw=$('#r-pw').value;const u=RM.users().find(x=>(x.email||'').toLowerCase()===em);
+  if(!u)return $('#r-err').textContent='No account found for this email.';if(pw.length<6)return $('#r-err').textContent='Password needs at least 6 characters.';
+  RM.updateUser(u.id,{ph:hash(pw)});closeSheet();toast('Password updated. Log in now.')}
+function otpSend(){const v=($('#o-id').value||'').trim();
+  if(S.otpKind==='gmail'){if(!emailOk(v))return setErr('Enter a valid Gmail address.')}else if(!/^\d{10}$/.test(v))return setErr('Enter a 10-digit mobile number.');
+  S.otpId=v;S.otpStage=1;render();const f=document.querySelector('[data-otp="0"]');if(f)f.focus()}
+function otpVerify(){const c=[...document.querySelectorAll('[data-otp]')].map(i=>i.value).join('');if(c!=='1234')return setErr('Wrong code. The demo code is 1234.');
+  const id=S.otpId;let u=S.otpKind==='gmail'?RM.users().find(x=>(x.email||'').toLowerCase()===id.toLowerCase()):RM.users().find(x=>(x.phone||'').replace(/\D/g,'').endsWith(id));
+  if(u&&u.status==='Blocked')return setErr('This account is blocked. Contact support.');
+  let fresh=false;if(!u){fresh=true;u=newUser(S.otpKind==='gmail'?{name:id.split('@')[0].replace(/^\w/,c=>c.toUpperCase()),email:id.toLowerCase()}:{name:'RozMate user',phone:'+91 '+id.slice(0,5)+' '+id.slice(5)})}
+  startSession(u,fresh)}
+function logout(){RM.del('session');S.user=null;S.data=null;S.authView='welcome';S.otpStage=0;closeSheet();render()}
+
+/* ---------- views ---------- */
+function greet(){const h=new Date().getHours();return t(h<12?'gm':h<17?'ga':'ge')}
+function vHome(){
+  const st=RM.settings(),u=me(),td=RM.today(),ym=td.slice(0,7),d=S.data;
+  const todayItems=itemsOn(td),tTot=todayItems.reduce((a,b)=>a+b.amt,0),mTot=spendOf(ym),pct=d.budget?Math.min(100,Math.round(mTot/d.budget*100)):0;
+  const bars=pct>=100?'bad':pct>=80?'warn':'';
+  const bills=d.bills.filter(b=>!b.paid).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
+  const trial=!(u.plan==='Premium')&&u.trialEnd&&u.trialEnd>Date.now();
+  const ann=st.announcementOn&&st.announcement?`<div class="banner" role="note">📢 ${esc(st.announcement)}</div>`:'';
+  return `${ann}
+   <div style="padding:6px 2px 12px"><div class="mut">${esc(greet())},</div><h1 style="margin:0;font-size:26px">${esc((u.name||'').split(' ')[0])}</h1></div>
+   <div class="ledger"><div class="l"><span class="date">${esc(t('today'))}, ${esc(fmtDate(td,{weekday:'short',day:'numeric',month:'short'}))}</span><span class="date">${esc(t('todaySpend'))}</span></div>
+    <div class="total tnum">${money(tTot)}</div>
+    ${todayItems.slice(0,4).map(i=>`<div class="l"><span>${esc(i.note)}</span><span class="amt">${money(i.amt)}</span></div>`).join('')||`<div class="l"><span class="mut">${esc(t('empty'))}</span><span></span></div>`}
+    ${todayItems.length>4?`<div class="l"><span class="mut">+${todayItems.length-4} more</span><span></span></div>`:''}</div>
+   <div class="qa"><button data-act="addExpense">${svg('plus')}${esc(t('addExpense'))}</button><button data-act="voice">${svg('mic')}${esc(t('voice'))}</button><button data-act="scan">${svg('scan')}${esc(t('scanBill'))}</button></div>
+   ${trial?`<div class="trial"><b>Premium trial: ${daysLeft(u.trialEnd)} ${esc(t('days'))} left</b><button data-act="go" data-v="premium">${esc(t('upgrade'))}</button></div>`:''}
+   ${sec(t('thisMonth'),`<button class="lnk" data-act="budget">${esc(t('budget'))}</button>`)}
+   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b class="tnum" style="font-size:22px">${money(mTot)}</b><span class="mut tnum">${money(d.budget)} · ${d.budget>=mTot?money(d.budget-mTot)+' '+esc(t('left')):money(mTot-d.budget)+' '+esc(t('over'))}</span></div>
+   <div class="bar ${bars}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+   ${pct>=80?`<p class="mut" style="margin:8px 0 0;color:${pct>=100?'var(--red)':'var(--amber)'}">${pct>=100?'You are over budget this month.':'You have used '+pct+'% of this month’s budget.'}</p>`:''}
+   ${sec(t('vendors'),`<button class="lnk" data-act="go" data-v="vendors">${esc(t('more'))}</button>`)}
+   <div class="list">${d.vendors.map(v=>vendorRow(v,false)).join('')||empty()}</div>
+   ${sec(t('bills'),`<button class="lnk" data-act="go" data-v="bills">${esc(t('more'))}</button>`)}
+   <div class="list">${bills.map(billRow).join('')||empty()}</div>`}
+function vendorRow(v,full){
+  const td=RM.today(),got=vendorOn(v,td);
+  return `<div class="it"><div class="g"><b>${esc(v.name)}</b><span class="mut tnum">${money(v.amt)} ${esc(t('perDay'))}${full?` · ${money(vendorMonth(v,td.slice(0,7)))} ${esc(t('thisMonth')).toLowerCase()}`:''}</span></div>
+   <button class="pill ${got?'on':''}" data-act="vToggle" data-id="${v.id}" aria-pressed="${got}">${got?'✓ '+esc(t('received')):esc(t('missed'))}</button>
+   ${full?`<button class="x" data-act="vDel" data-id="${v.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button>`:''}</div>`}
+function billRow(b){
+  const n=diffDays(b.due);let chip;
+  if(b.paid)chip=`<span class="chip ok">${esc(t('paid'))}</span>`;
+  else if(n<0)chip=`<span class="chip red">${esc(t('overdue'))} ${-n} ${esc(t('days'))}</span>`;
+  else if(n===0)chip=`<span class="chip red">${esc(t('today'))}</span>`;
+  else chip=`<span class="chip ${n<=3?'amber':''}">${esc(t('dueIn'))} ${n} ${esc(t('days'))}</span>`;
+  return `<div class="it ${b.paid?'done':''}"><div class="g"><b>${esc(b.name)}</b><span class="mut">${esc(fmtDate(b.due))}${b.rec?' · '+esc(t('monthly')):''}</span></div>
+   <div style="text-align:right"><div class="amt">${money(b.amt)}</div>${chip}</div>
+   ${b.paid?`<button class="x" data-act="bDel" data-id="${b.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button>`:`<button class="pill on" data-act="bPay" data-id="${b.id}">${esc(t('markPaid'))}</button>`}</div>`}
+function vSpend(){
+  const td=RM.today(),ym=td.slice(0,7),f=S.exFilter,d=S.data;
+  let list=d.expenses.slice();
+  if(f==='today')list=list.filter(e=>e.date===td);else if(f==='month')list=list.filter(e=>e.date.startsWith(ym));
+  list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  const byCat={};d.expenses.filter(e=>e.date.startsWith(ym)).forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amt);
+  const vm=d.vendors.reduce((a,v)=>a+vendorMonth(v,ym),0);if(vm)byCat.vendors=vm;
+  const max=Math.max(1,...Object.values(byCat));
+  const groups={};list.forEach(e=>(groups[e.date]=groups[e.date]||[]).push(e));
+  const who=id=>id==='me'?t('you'):((d.family.find(x=>x.id===id)||{}).name||t('you'));
+  return `${sec(t('spend'),addBtn('addExpense',t('add')))}
+   <div class="pillbar">${[['today',t('today')],['month',t('thisMonth')],['all','All']].map(([k,l])=>`<button class="pill ${f===k?'on':''}" data-act="exFilter" data-v="${k}">${esc(l)}</button>`).join('')}</div>
+   ${Object.keys(byCat).length?`<div style="margin:10px 0 4px">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="catrow"><span class="n">${esc(c==='vendors'?t('vendors'):catName(c))}</span><div class="bar"><i style="width:${Math.round(v/max*100)}%"></i></div><span class="v amt">${money(v)}</span></div>`).join('')}</div>`:''}
+   ${Object.keys(groups).map(dt=>`<div class="sec" style="margin:16px 0 0"><h3>${esc(dt===td?t('today'):fmtDate(dt,{weekday:'short',day:'numeric',month:'short'}))}</h3><span class="mut tnum">${money(groups[dt].reduce((a,b)=>a+b.amt,0))}</span></div>
+     <div class="list">${groups[dt].map(e=>`<div class="it"><div class="g"><b>${esc(e.note)}</b><span class="mut">${esc(catName(e.cat))}${d.family.length?' · '+esc(who(e.who)):''}</span></div><span class="amt">${money(e.amt)}</span><button class="x" data-act="exDel" data-id="${e.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button></div>`).join('')}</div>`).join('')||empty()}`}
+function vVendors(){const d=S.data,st=RM.settings(),ym=RM.today().slice(0,7),tot=d.vendors.reduce((a,v)=>a+vendorMonth(v,ym),0);
+  return `${sec(t('vendors'),addBtn('addVendor',t('add')))}
+   <p class="mut" style="margin:0 0 4px">Added every day automatically. Tap “${esc(t('received'))}” if the vendor did not come.</p>
+   <div class="ledger" style="margin:10px 0"><div class="l"><span class="date">${esc(t('thisMonth'))}</span><span></span></div><div class="total tnum">${money(tot)}</div></div>
+   <div class="list">${d.vendors.map(v=>vendorRow(v,true)).join('')||empty()}</div>
+   ${!isPremium()?`<p class="mut">Free plan: up to ${st.limits.vendors} vendors.</p>`:''}`}
+function vBills(){const d=S.data,open=d.bills.filter(b=>!b.paid).sort((a,b)=>a.due.localeCompare(b.due)),paid=d.bills.filter(b=>b.paid);
+  return `${sec(t('bills'),addBtn('addBill',t('add')))}<div class="list">${open.map(billRow).join('')||empty()}</div>
+   ${paid.length?`${sec(t('paid'))}<div class="list">${paid.map(billRow).join('')}</div>`:''}`}
+function vTasks(){const d=S.data,open=d.tasks.filter(x=>!x.done),done=d.tasks.filter(x=>x.done);
+  const row=x=>`<div class="it ${x.done?'done':''}"><button class="chkbox ${x.done?'on':''}" data-act="tToggle" data-id="${x.id}" aria-label="Toggle" aria-pressed="${x.done}">${x.done?'✓':''}</button><div class="g"><b>${esc(x.text)}</b>${x.date?`<span class="mut">${esc(fmtDate(x.date))}</span>`:''}</div><button class="x" data-act="tDel" data-id="${x.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button></div>`;
+  return `${sec(t('tasks'),addBtn('addTask',t('add')))}<div class="list">${open.map(row).join('')||empty()}</div>${done.length?`${sec('Done')}<div class="list">${done.map(row).join('')}</div>`:''}`}
+function vCal(){
+  const now=new Date();if(!S.cal)S.cal={y:now.getFullYear(),m:now.getMonth()};const {y,m}=S.cal,first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),td=RM.today(),d=S.data;
+  const wd=[...Array(7)].map((_,i)=>new Date(2024,0,7+i).toLocaleDateString(locale(),{weekday:'narrow'}));
+  let cells='';for(let i=0;i<first;i++)cells+='<button class="e" tabindex="-1" aria-hidden="true"></button>';
+  for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i);const hasE=itemsOn(k).length>0,hasB=d.bills.some(b=>!b.paid&&b.due===k),hasT=d.tasks.some(x=>!x.done&&x.date===k);
+    cells+=`<button class="${k===td?'td ':''}${k===S.calSel?'sel':''}" data-act="calSel" data-v="${k}"><span>${i}</span><span class="ds">${hasE?'<i></i>':''}${hasB?'<i class="b"></i>':''}${hasT?'<i class="t"></i>':''}</span></button>`}
+  const sel=S.calSel,items=itemsOn(sel),bs=d.bills.filter(b=>b.due===sel),ts=d.tasks.filter(x=>x.date===sel);
+  return `${sec(t('calendar'))}<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><button class="ibtn" data-act="calNav" data-v="-1" aria-label="Previous month">${svg('chev').replace('<svg','<svg style="transform:scaleX(-1)"')}</button><b>${esc(new Date(y,m,1).toLocaleDateString(locale(),{month:'long',year:'numeric'}))}</b><button class="ibtn" data-act="calNav" data-v="1" aria-label="Next month">${svg('chev')}</button></div>
+   <div class="cal">${wd.map(w=>`<div class="wd">${esc(w)}</div>`).join('')}${cells}</div>
+   <div class="sec"><h3>${esc(fmtDate(sel,{weekday:'long',day:'numeric',month:'long'}))}</h3><b class="tnum">${money(items.reduce((a,b)=>a+b.amt,0))}</b></div>
+   <div class="list">${items.map(i=>`<div class="it"><div class="g"><b>${esc(i.note)}</b></div><span class="amt">${money(i.amt)}</span></div>`).join('')}${bs.map(billRow).join('')}${ts.map(x=>`<div class="it"><div class="g"><b>${esc(x.text)}</b><span class="mut">${esc(t('tasks'))}</span></div><span class="chip amber">${x.done?'✓':'•'}</span></div>`).join('')}${!items.length&&!bs.length&&!ts.length?empty():''}</div>`}
+function vFamily(){const d=S.data,ym=RM.today().slice(0,7),st=RM.settings();
+  const own=id=>d.expenses.filter(e=>e.date.startsWith(ym)&&e.who===id).reduce((a,b)=>a+b.amt,0);
+  const row=(id,name,rel,del)=>`<div class="it"><div class="g"><b>${esc(name)}</b><span class="mut">${esc(rel)}</span></div><div style="text-align:right"><div class="amt">${money(own(id))}</div><span class="mut">${esc(t('thisMonth'))}</span></div>${del?`<button class="x" data-act="fDel" data-id="${id}" aria-label="${esc(t('delete'))}">${svg('x')}</button>`:''}</div>`;
+  return `${sec(t('family'),addBtn('addMember',t('add')))}<div class="list">${row('me',(me().name||'')+' ('+t('you')+')','Owner',false)}${d.family.map(f=>row(f.id,f.name,f.rel,true)).join('')}</div>
+   ${!isPremium()?`<p class="mut">Free plan: up to ${st.limits.family} family members.</p>`:''}`}
+function vPremium(){
+  const st=RM.settings(),u=me(),prem=isPremium(u),pm=st.priceMonthly,py=st.priceYearly,save=Math.max(0,Math.round(100-py/(pm*12)*100));
+  S.plan=S.plan||'yearly';
+  let status='';
+  if(u.plan==='Premium'&&u.premiumUntil&&u.premiumUntil>Date.now())status=`<div class="banner" style="background:#CDEEDD;border-color:#9fd6b6;color:#12643a">Premium is active for ${daysLeft(u.premiumUntil)} more days.</div>`;
+  else if(u.trialEnd&&u.trialEnd>Date.now())status=`<div class="banner">Free trial: ${daysLeft(u.trialEnd)} days left. All Premium features are open.</div>`;
+  return `${sec(t('premium'))}${status}
+   <div class="stack" style="margin-top:14px">
+   <div class="plan ${S.plan==='yearly'?'on':''}" data-act="plan" data-v="yearly" role="radio" aria-checked="${S.plan==='yearly'}" tabindex="0"><span class="tag">Save ${save}%</span><b>${esc(t('yearly'))}</b><div class="pr tnum">${money(py)}<span class="mut" style="font-size:14px;font-weight:600"> / year</span></div><span class="mut">${money(Math.round(py/12))} a month</span></div>
+   <div class="plan ${S.plan==='monthly'?'on':''}" data-act="plan" data-v="monthly" role="radio" aria-checked="${S.plan==='monthly'}" tabindex="0"><b>${esc(t('monthly'))}</b><div class="pr tnum">${money(pm)}<span class="mut" style="font-size:14px;font-weight:600"> / month</span></div></div></div>
+   <ul class="chk"><li>Unlimited daily vendors</li><li>Unlimited family members</li><li>Scan bills from photos</li><li>Export expenses to CSV</li><li class="no">Free plan: ${st.limits.vendors} vendors, ${st.limits.family} family members</li></ul>
+   <button class="btn" data-act="payOpen">${prem?'Extend Premium':esc(t('upgrade'))} · ${money(S.plan==='yearly'?py:pm)}</button>
+   <p class="mut" style="text-align:center">Demo payment. No real money is charged.</p>`}
+function vWishes(){const tp=RM.templates().filter(x=>x.active);
+  return `${sec(t('wishes'))}<p class="mut" style="margin:0">Pick a festival message and send it on WhatsApp.</p><div class="list">${tp.map(x=>`<div class="it" style="align-items:flex-start"><div class="g"><b>${esc(x.name)}</b><span class="mut">${esc(x.msg)}</span></div><button class="pill on" data-act="wish" data-id="${x.id}">${esc(t('share'))}</button></div>`).join('')||empty()}</div>`}
+function vMore(){const u=me(),prem=isPremium(u);
+  const it=(ic,label,act,v,extra)=>`<div class="it" data-act="${act}" data-v="${v||''}" role="button" tabindex="0">${svg(ic)}<div class="g">${esc(label)}</div>${extra||''}<span class="mut">${svg('chev').replace('<svg','<svg width="18" height="18"')}</span></div>`;
+  return `<div style="padding:8px 2px 14px"><h1 style="margin:0;font-size:24px">${esc(u.name)}</h1><span class="mut">${esc(u.email||u.phone||'')}</span> <span class="chip ${prem?'ok':''}">${prem?(u.plan==='Premium'?'Premium':'Trial'):'Free'}</span></div>
+   <div class="list menu">${it('tasks',t('tasks'),'go','tasks')}${it('cal',t('calendar'),'go','calendar')}${it('fam',t('family'),'go','family')}${it('crown',t('premium'),'go','premium')}${it('gift',t('wishes'),'go','wishes')}${it('globe',t('language'),'lang','',`<span class="mut">${esc(LANG_META[lang][0])}</span>`)}${it('dl',t('exportCsv'),'csv','',prem?'':'<span class="chip amber">Premium</span>')}${it('gear',t('settings'),'settings')}</div>`}
+
+/* ---------- forms ---------- */
+function selOpts(arr,sel){return arr.map(([v,l])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('')}
+function expenseForm(pre){pre=pre||{};const d=S.data;
+  sheet(t('addExpense'),`<label class="f" for="x-amt">${esc(t('amount'))} (₹)</label><input class="in" id="x-amt" type="number" inputmode="decimal" min="0" value="${esc(pre.amt||'')}" placeholder="0">
+   <label class="f" for="x-note">${esc(t('note'))}</label><input class="in" id="x-note" value="${esc(pre.note||'')}" placeholder="Chai, vegetables, auto fare…">
+   <div class="row2"><div><label class="f" for="x-cat">${esc(t('category'))}</label><select class="in" id="x-cat">${selOpts(CATS.map(c=>[c,catName(c)]),pre.cat||'food')}</select></div>
+   <div><label class="f" for="x-date">${esc(t('dueDate').replace(/.*/,'Date'))}</label><input class="in" id="x-date" type="date" value="${RM.today()}" max="${RM.today()}"></div></div>
+   ${d.family.length?`<label class="f" for="x-who">${esc(t('who'))}</label><select class="in" id="x-who">${selOpts([['me',t('you')]].concat(d.family.map(f=>[f.id,f.name])),'me')}</select>`:''}
+   <div class="err" id="f-err" role="alert"></div><button class="btn" data-act="saveExpense">${esc(t('save'))}</button>`)}
+function saveExpense(){const amt=parseFloat($('#x-amt').value);if(!(amt>0))return $('#f-err').textContent='Enter an amount greater than 0.';
+  S.data.expenses.push({id:uid('e'),amt,note:($('#x-note').value||'').trim()||catName($('#x-cat').value),cat:$('#x-cat').value,date:$('#x-date').value||RM.today(),who:($('#x-who')||{}).value||'me'});
+  save();touch();closeSheet();renderView(true);toast(money(amt)+' added')}
+function budgetForm(){sheet(t('budget'),`<label class="f" for="b-amt">${esc(t('amount'))} (₹)</label><input class="in" id="b-amt" type="number" inputmode="numeric" value="${S.data.budget}"><div class="err" id="f-err"></div><button class="btn" data-act="saveBudget">${esc(t('save'))}</button>`)}
+function limitHit(kind){const st=RM.settings(),n=kind==='vendors'?S.data.vendors.length:S.data.family.length;
+  if(!isPremium()&&n>=st.limits[kind]){sheet('Premium feature',`<p>The free plan allows ${st.limits[kind]} ${kind==='vendors'?'vendors':'family members'}. Upgrade to add more.</p><button class="btn" data-act="goPrem">${esc(t('upgrade'))}</button>`);return true}return false}
+function vendorForm(){if(limitHit('vendors'))return;
+  sheet(t('addVendor'),`<label class="f" for="v-name">${esc(t('name'))}</label><input class="in" id="v-name" placeholder="Milk, newspaper, tiffin…"><label class="f" for="v-amt">${esc(t('amount'))} ${esc(t('perDay'))} (₹)</label><input class="in" id="v-amt" type="number" inputmode="decimal" placeholder="30"><div class="err" id="f-err"></div><button class="btn" data-act="saveVendor">${esc(t('save'))}</button>`)}
+function billForm(){sheet(t('addBill'),`<label class="f" for="bl-name">${esc(t('name'))}</label><input class="in" id="bl-name" placeholder="Electricity, EMI, Wi-Fi…"><div class="row2"><div><label class="f" for="bl-amt">${esc(t('amount'))} (₹)</label><input class="in" id="bl-amt" type="number" inputmode="decimal"></div><div><label class="f" for="bl-due">${esc(t('dueDate'))}</label><input class="in" id="bl-due" type="date" value="${RM.today()}"></div></div>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="bl-rec" checked style="width:20px;height:20px"> Repeats every month</label><div class="err" id="f-err"></div><button class="btn" data-act="saveBill">${esc(t('save'))}</button>`)}
+function taskForm(date){sheet(t('addTask'),`<label class="f" for="tk-text">${esc(t('name'))}</label><input class="in" id="tk-text" placeholder="Pay school fees"><label class="f" for="tk-date">${esc(t('dueDate'))}</label><input class="in" id="tk-date" type="date" value="${esc(date||'')}"><div class="err" id="f-err"></div><button class="btn" data-act="saveTask">${esc(t('save'))}</button>`)}
+function memberForm(){if(limitHit('family'))return;sheet(t('addMember'),`<label class="f" for="m-name">${esc(t('name'))}</label><input class="in" id="m-name"><label class="f" for="m-rel">Relation</label><select class="in" id="m-rel">${['Wife','Husband','Son','Daughter','Father','Mother','Brother','Sister','Other'].map(r=>`<option>${r}</option>`).join('')}</select><div class="err" id="f-err"></div><button class="btn" data-act="saveMember">${esc(t('save'))}</button>`)}
+function langSheet(){const st=RM.settings();sheet(t('language'),`<div class="list">${RM.LANGS.filter(l=>st.langs[l]!==false).map(l=>`<div class="it" data-act="setLang" data-v="${l}" role="button" tabindex="0"><div class="g"><b>${esc(LANG_META[l][0])}</b><span class="mut">${esc(l)}</span></div>${l===lang?'<span class="chip ok">✓</span>':''}</div>`).join('')}</div><p class="mut">Menus, buttons and labels change. Longer help text stays in English in this demo.</p>`)}
+function notifSheet(){const n=RM.notifications().slice().sort((a,b)=>b.ts-a.ts);
+  sheet(t('notifications'),`<div class="list">${n.map(x=>`<div class="it" style="align-items:flex-start"><div class="g"><b>${esc(x.title)}</b><span>${esc(x.message)}</span><div class="mut">${esc(new Date(x.ts).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</div></div></div>`).join('')||empty()}</div>`);
+  S.data.notifSeen=Date.now();save();const b=document.querySelector('.top .dot');if(b)b.remove()}
+function unseen(){return RM.notifications().filter(n=>n.ts>(S.data.notifSeen||0)).length}
+function settingsSheet(){sheet(t('settings'),`<div class="stack"><button class="btn alt" data-act="lang">${esc(t('language'))}: ${esc(LANG_META[lang][0])}</button><button class="btn danger" data-act="resetData">Reset my data</button><button class="btn danger" data-act="delAcc">Delete my account</button><button class="btn" data-act="logout">${esc(t('logout'))}</button></div><p class="mut" style="text-align:center">RozMate demo build 1.0</p>`)}
+function payOpen(){const st=RM.settings(),amt=S.plan==='yearly'?st.priceYearly:st.priceMonthly;
+  sheet('Pay '+money(amt),`<p class="mut" style="margin-top:0">${S.plan==='yearly'?'Premium for 1 year':'Premium for 1 month'}. This is a demo checkout, so no money moves.</p>
+   <div class="pillbar" role="radiogroup">${['UPI','Card','NetBanking'].map((m,i)=>`<button class="pill ${i?'':'on'}" data-act="payMethod" data-v="${m}" role="radio" aria-checked="${i===0}">${m}</button>`).join('')}</div>
+   <button class="btn" id="paybtn" data-act="payNow" data-m="UPI" style="margin-top:14px">Pay ${money(amt)}</button>`)}
+function payNow(){const st=RM.settings(),yr=S.plan==='yearly',amt=yr?st.priceYearly:st.priceMonthly,b=$('#paybtn'),m=b.dataset.m;b.disabled=true;b.textContent='Processing…';
+  setTimeout(()=>{const u=me(),all=RM.payments();
+    all.unshift({id:uid('p'),txn:'TXN-'+Math.floor(10000+Math.random()*89999),userId:u.id,user:u.name,plan:yr?'Yearly':'Monthly',amount:amt,method:m,status:'Success',ts:Date.now()});RM.savePayments(all);
+    const base=Math.max(Date.now(),u.plan==='Premium'&&u.premiumUntil?u.premiumUntil:0);RM.updateUser(u.id,{plan:'Premium',premiumUntil:base+(yr?365:30)*864e5});
+    closeSheet();renderView();toast('Payment successful. You are Premium!')},1100)}
+
+/* ---------- voice, scan, csv ---------- */
+function parseVoice(txt){const m=txt.match(/(\d+(?:[.,]\d+)?)/);if(!m)return null;return {amt:parseFloat(m[1].replace(',','.')),note:txt.replace(m[0],'').replace(/rupees?|rs\.?|₹/ig,'').trim()}}
+function voice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const fallback=()=>sheet(t('voice'),`<p class="mut" style="margin-top:0">Voice is not available in this browser. Type it like you would say it, for example “chai 20”.</p><input class="in" id="vt" placeholder="chai 20"><div class="err" id="f-err"></div><button class="btn" data-act="voiceText">${esc(t('add'))}</button>`);
+  if(!SR)return fallback();
+  let r;try{r=new SR()}catch(e){return fallback()}
+  r.lang=locale();r.interimResults=false;
+  sheet(t('voice'),`<p style="text-align:center;font-size:18px;margin:20px 0">Listening… say something like “chai 20”.</p><button class="btn alt" data-act="close">${esc(t('cancel'))}</button>`);
+  r.onresult=e=>{const txt=e.results[0][0].transcript,p=parseVoice(txt);closeSheet();if(p)expenseForm({amt:p.amt,note:p.note});else{toast('Heard “'+txt+'” but no amount. Try again.')}};
+  r.onerror=()=>{closeSheet();fallback()};try{r.start()}catch(e){closeSheet();fallback()}}
+function scan(){
+  if(!isPremium()){sheet('Premium feature',`<p>Scanning bills from photos is part of Premium.</p><button class="btn" data-act="goPrem">${esc(t('upgrade'))}</button>`);return}
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const url=URL.createObjectURL(f);
+    sheet(t('scanBill'),`<img src="${url}" alt="Bill photo" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#fff"><p class="mut">Demo: automatic reading of bills needs a server. Type the total from the bill below.</p>
+     <label class="f" for="x-amt">${esc(t('amount'))} (₹)</label><input class="in" id="x-amt" type="number" inputmode="decimal"><label class="f" for="x-note">${esc(t('note'))}</label><input class="in" id="x-note" placeholder="Shop name">
+     <input type="hidden" id="x-cat" value="groc"><input type="hidden" id="x-date" value="${RM.today()}"><div class="err" id="f-err"></div><button class="btn" data-act="saveExpense">${esc(t('save'))}</button>`)};
+  inp.click()}
+function csv(){
+  if(!isPremium()){sheet('Premium feature',`<p>Exporting to CSV is part of Premium.</p><button class="btn" data-act="goPrem">${esc(t('upgrade'))}</button>`);return}
+  const d=S.data,q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const rows=[['Date','Note','Category','Spent by','Amount']].concat(d.expenses.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.note,catName(e.cat),e.who==='me'?'You':((d.family.find(f=>f.id===e.who)||{}).name||''),e.amt]));
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='rozmate-expenses-'+RM.today()+'.csv';document.body.appendChild(a);a.click();a.remove();toast('Expenses exported')}
+
+/* ---------- actions ---------- */
+const ACT={
+ go:el=>{closeSheet();go(el.dataset.v)},
+ goPrem:()=>{closeSheet();go('premium')},
+ reload:()=>location.reload(),
+ sheetbg:(el,e)=>{if(e.target===el)closeSheet()},close:closeSheet,
+ auth:el=>{S.authView=el.dataset.v;S.otpStage=0;render()},
+ demo:demoAccount,doLogin,doSignup,forgot,doReset,
+ otpStart:el=>{S.otpKind=el.dataset.v;S.otpStage=0;S.authView='otp';render()},otpSend,otpVerify,
+ logout,
+ lang:langSheet,setLang:el=>{lang=el.dataset.v;RM.set('lang',lang);closeSheet();render()},
+ notifs:notifSheet,settings:settingsSheet,
+ addExpense:()=>expenseForm(),saveExpense,budget:budgetForm,
+ saveBudget:()=>{const v=parseFloat($('#b-amt').value);if(!(v>0))return $('#f-err').textContent='Enter a budget above 0.';S.data.budget=v;save();closeSheet();renderView(true)},
+ exFilter:el=>{S.exFilter=el.dataset.v;renderView(true)},
+ exDel:el=>{S.data.expenses=S.data.expenses.filter(e=>e.id!==el.dataset.id);save();renderView(true);toast('Deleted')},
+ addVendor:vendorForm,
+ saveVendor:()=>{const n=$('#v-name').value.trim(),a=parseFloat($('#v-amt').value);if(!n)return $('#f-err').textContent='Enter a vendor name.';if(!(a>0))return $('#f-err').textContent='Enter the daily amount.';
+   S.data.vendors.push({id:uid('v'),name:n,amt:a,start:RM.today(),log:{}});save();closeSheet();renderView(true);toast(n+' added')},
+ vToggle:el=>{const v=S.data.vendors.find(x=>x.id===el.dataset.id),td=RM.today();if(v.log[td]==='no')delete v.log[td];else v.log[td]='no';save();renderView(true);toast(v.log[td]==='no'?v.name+': not received today':v.name+': received')},
+ vDel:el=>{S.data.vendors=S.data.vendors.filter(x=>x.id!==el.dataset.id);save();renderView(true)},
+ addBill:billForm,
+ saveBill:()=>{const n=$('#bl-name').value.trim(),a=parseFloat($('#bl-amt').value),d=$('#bl-due').value;if(!n)return $('#f-err').textContent='Enter a bill name.';if(!(a>0))return $('#f-err').textContent='Enter the bill amount.';if(!d)return $('#f-err').textContent='Pick a due date.';
+   S.data.bills.push({id:uid('b'),name:n,amt:a,due:d,rec:$('#bl-rec').checked,paid:false});save();closeSheet();renderView(true);toast(n+' added')},
+ bPay:el=>{const b=S.data.bills.find(x=>x.id===el.dataset.id);S.data.expenses.push({id:uid('e'),amt:b.amt,note:b.name,cat:'bills',date:RM.today(),who:'me'});
+   if(b.rec)b.due=addMonth(b.due);else b.paid=true;save();renderView(true);toast(b.name+' paid'+(b.rec?'. Next due '+fmtDate(b.due):''))},
+ bDel:el=>{S.data.bills=S.data.bills.filter(x=>x.id!==el.dataset.id);save();renderView(true)},
+ addTask:el=>taskForm(el.dataset.date),
+ saveTask:()=>{const x=$('#tk-text').value.trim();if(!x)return $('#f-err').textContent='Enter the task.';S.data.tasks.push({id:uid('t'),text:x,done:false,date:$('#tk-date').value||''});save();closeSheet();renderView(true)},
+ tToggle:el=>{const x=S.data.tasks.find(y=>y.id===el.dataset.id);x.done=!x.done;save();renderView(true)},
+ tDel:el=>{S.data.tasks=S.data.tasks.filter(y=>y.id!==el.dataset.id);save();renderView(true)},
+ calSel:el=>{S.calSel=el.dataset.v;renderView(true)},
+ calNav:el=>{const c=S.cal;let m=c.m+Number(el.dataset.v),y=c.y;if(m<0){m=11;y--}if(m>11){m=0;y++}S.cal={y,m};renderView(true)},
+ addMember:memberForm,
+ saveMember:()=>{const n=$('#m-name').value.trim();if(!n)return $('#f-err').textContent='Enter a name.';S.data.family.push({id:uid('f'),name:n,rel:$('#m-rel').value});save();closeSheet();renderView(true)},
+ fDel:el=>{S.data.family=S.data.family.filter(f=>f.id!==el.dataset.id);S.data.expenses.forEach(e=>{if(e.who===el.dataset.id)e.who='me'});save();renderView(true)},
+ plan:el=>{S.plan=el.dataset.v;renderView(true)},payOpen,payNow,
+ payMethod:el=>{document.querySelectorAll('[data-act=payMethod]').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-checked',b===el)});$('#paybtn').dataset.m=el.dataset.v},
+ voice,voiceText:()=>{const p=parseVoice($('#vt').value||'');if(!p)return $('#f-err').textContent='Include an amount, like “chai 20”.';expenseForm({amt:p.amt,note:p.note})},
+ scan,csv,
+ wish:el=>{const x=RM.templates().find(y=>y.id===el.dataset.id);if(!x)return;if(navigator.share){navigator.share({text:x.msg}).catch(()=>{})}else window.open('https://wa.me/?text='+encodeURIComponent(x.msg),'_blank')},
+ resetData:()=>{S.data=newData();const st=RM.settings();S.data.vendors=st.vendorDefaults.map(v=>({id:uid('v'),name:v.name,amt:v.amt,start:RM.today(),log:{}}));save();closeSheet();go('home');toast('Your data was reset')},
+ delAcc:()=>{if(!confirm('Delete your account and all data? This cannot be undone.'))return;const id=S.user.id;RM.saveUsers(RM.users().filter(u=>u.id!==id));RM.del(dKey(id));logout()}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f)f(el,e)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button],[role=radio]')){e.preventDefault();e.target.click()}
+  if(e.key==='Escape')closeSheet();
+  if(e.key==='Enter'&&e.target.matches('.auth .in')){const b=e.target.closest('.auth').querySelector('.btn:not(.alt):not(.ghost)');if(b)b.click()}});
+document.addEventListener('input',e=>{const o=e.target.dataset&&e.target.dataset.otp;if(o!==undefined){const i=Number(o);if(e.target.value&&i<3)document.querySelector('[data-otp="'+(i+1)+'"]').focus()}});
+window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf('rozmate.v1.')===0&&!e.key.endsWith('lang')){if($('#sheet').children.length)return;render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.user&&!$('#sheet').children.length)render()});
+
+/* ---------- boot ---------- */
+
+const sid=RM.get('session',null);
+if(sid){const u=RM.users().find(x=>x.id===sid);if(u){S.user=u;S.data=loadData(u.id);touch()}}
+render();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__RM_TEST={S,ACT,render};
+})();
+</script>
+</body></html>
