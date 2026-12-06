@@ -1,0 +1,8 @@
+ROZMATE 2.0 — GLASS UI UPDATE
+Base: RozMate_Backend_Update.zip (Firebase beta), not the original local demo.
+1. GitHub Desktop: Fetch/Pull origin. Confirm no pending changes. Keep a backup or create a branch before deploying.
+2. Extract this ZIP. Copy web folder into the existing rozmate repository. Merge/replace matching files. Do not delete .github, scripts, existing firestore.rules, or other files.
+3. Review changes. Commit: RozMate 2.0 Glass UI. Push origin. GitHub Pages deploys from main.
+4. After successful deployment, open /rozmate/app/ and /rozmate/admin/ in a fresh browser. Check login, existing ledger values, add expense, vendor, bills, admin block/unblock and privacy using dummy data. Then check existing APKs. Close/reopen if necessary.
+5. No Firebase rules changes or data migration are intended. No new APK normally needed because the current APK loads the hosted site. Revert the UI commit if regression occurs.
+Notes: Original Firebase initialization, data schema, auth and save logic retained; original admin JS retained. New welcome portrait local WebP; no family imagery added. Expense donut is computed from current monthly expense and vendor amounts. No real payment, OTP, push or other backend features added. Browser execution was blocked in this environment; JavaScript syntax checked. Live Firebase and Android regression testing required before distribution.
