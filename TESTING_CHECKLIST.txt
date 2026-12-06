@@ -1,0 +1,20 @@
+ROZMATE 3.0 — DEVELOPMENT TESTS
+[ ] Existing signup, password reset, login and authorized admin login
+[ ] Existing ledger loads without lost fields; trial unchanged
+[ ] Add, edit amount/date/category/member/method; delete, undo, duplicate
+[ ] Daily/monthly totals recalculate, including vendor quantities and vacation
+[ ] Income edit/delete; custom category; category budget; search/date range
+[ ] Savings goal, Udhar partial repayment, recurring due posting (no duplicate)
+[ ] Vendor rate effective date, vacation dates, quantities, settlement (no double-count)
+[ ] Analytics for different months and payment methods; verify against sample totals
+[ ] PDF print and WhatsApp text sharing in Chrome and Android APK
+[ ] Bill/EMI due reminders, dark/light/system appearance
+[ ] Feedback create, admin list, resolve/reopen; blocked user denied
+[ ] Ordinary user denied another user's ledger/admin/feedback access; admin denied private ledger
+[ ] Test loss of network and failed saves; do not claim durable offline sync
+[ ] Confirm unsupported concurrent edits are prevented operationally; plan migration before wider release
+[ ] Existing voice, bill scan, tasks, family, languages, settings and CSV regression tests
+[ ] Android APK layout, login, persistence and accessibility
+[ ] Backups, restore and rollback reviewed before production
+
+LOCAL MOCK TESTS PASSED: JavaScript boot (mock DOM/Firebase), expense edit, delete, restore, duplicate save, daily totals, vendor quantity, vacation, Finance tools render. Node syntax check passed on JS files. No actual Firebase or device testing.

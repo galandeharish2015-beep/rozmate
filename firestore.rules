@@ -52,6 +52,20 @@ service cloud.firestore {
       allow create, update: if admin() && key in ['settings','templates','notifications'] && request.resource.data.keys().hasOnly(['value']);
       allow list, delete: if false;
     }
+    match /feedback/{id} {
+      allow create: if signedIn() && active(request.auth.uid)
+        && request.resource.data.keys().hasAll(['uid','kind','message','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['uid','kind','message','status','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['Feedback','Bug report','Feature request']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'Open' && request.resource.data.createdAt == request.time;
+      allow get, list: if admin();
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['Open','Resolved'];
+      allow delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

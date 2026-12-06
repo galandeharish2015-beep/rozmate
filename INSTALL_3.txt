@@ -1,0 +1,20 @@
+ROZMATE 3.0 — DEVELOPMENT BETA (NOT A PRODUCTION RELEASE)
+Based on RozMate_2_Premium_Glass_UI.zip. Existing authentication, Firebase project, profile, ledger path, assets, welcome portrait, and admin role checks are retained. No production data or settings were changed in creating this package.
+
+SAFE TEST ORDER
+1. Keep the current working 2.0 repository and APK. Back up source and test data before any change. Test this ZIP in a separate development repository/branch and separate Firebase project with dummy users. A GitHub branch alone does not create an isolated hosting environment. Do not point a preview at production Firebase: the shipped configuration is the existing project; replace it in BOTH web/app/cloud.js and web/admin/cloud.js with the new test project's Web SDK config before running a separate preview. Create email/password authentication, Firestore and an authorized admins/{uid} document in that test project. Never use real financial data for this beta.
+2. Publish the included firestore.rules to the TEST project (adds only a restricted feedback collection to the prior rules). Without this change, feedback cannot be sent/read; other new features use the existing ledger rules.
+3. Merge web/ into your DEVELOPMENT copy of rozmate, preserving .github, scripts and other repository files. Commit and deploy the development site independently of main.
+4. Use More > Finance tools for new modules. Expenses > three-dot menu for Edit, Duplicate, Delete; deleted items can be restored via Finance tools > Recently deleted. Vendors > three dots for vacation, quantity, rates, partial payments. Admin > Feedback to view and resolve reports.
+5. Complete the checklist before considering a production rollout. Do not use multiple devices to edit the same account concurrently: legacy whole-ledger writes can overwrite changes. Older app versions can overwrite 3.0 fields. Do not run them concurrently against one account. No migration to per-record documents has been done.
+6. A production rollout needs backup and compatibility plan, Firestore rules tests, browser and Android validation, and explicit approval. Never simply reset the production database. If rolling back, retain the newest ledger data; older clients may not preserve or understand the new fields.
+
+FEATURE LIMITS
+- The existing ledger document is extended with new fields; per-transaction migration and durable offline sync/conflict resolution are NOT implemented. Online connectivity is required for safe testing. Firestore document size limit remains a constraint. Existing queued writes are not proof of server persistence; verify in Firebase after each test.
+- Recurring expenses are due-date schedules with a user-triggered Record due action, not background automation. Bill/EMI reminders are in-app only; no push/native notifications added.
+- Monthly report supports browser Print / Save PDF, not a native PDF file export. WhatsApp shares a text summary (not a PDF attachment). Android WebView compatibility is not verified.
+- Savings and Udhar are manual aggregate records, not linked to cash flow or separate contribution/repayment event histories. Vendor partial payments are settlement records, not extra spending. No auto-transfer or real payment processing.
+- Expense undo is a recently deleted archive; automatic 30-day purge is not implemented. Existing bill-paid and vendor-generated entries are separate from manually edited expenses; check reconciliation before live use.
+- Advanced admin changes are feedback/bug report view and resolve/reopen. Existing admin controls retained; new feature flags, audit logs, version enforcement and individual trial extensions are not implemented.
+- Existing translated menus remain; new screens have English labels. Dark mode is a first-pass theme, not a fully audited accessibility implementation.
+- Live Firebase operations, production security rules, multi-device and APK behavior have NOT been tested here. JavaScript syntax and selected mocked core actions tested only.

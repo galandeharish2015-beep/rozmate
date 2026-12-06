@@ -17,7 +17,7 @@ const isPrem=u=>u.plan==='Premium'&&(!u.premiumUntil||u.premiumUntil>Date.now())
 
 function render(){
   if(!A.in){$('#app').innerHTML=loginHTML();return}
-  const tabs=[['dash','Dashboard','dash'],['users','Users','users'],['pay','Payments','pay'],['ctl','App control','ctl'],['content','Content','doc']];
+  const tabs=[['dash','Dashboard','dash'],['users','Users','users'],['pay','Payments','pay'],['ctl','App control','ctl'],['content','Content','doc'],['feedback','Feedback','doc']];
   $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="icons/icon-192.png" alt=""><b>RozMate<small>Super Admin</small></b><button class="out" data-a="logout">Log out</button></div>
    <nav class="nav" aria-label="Admin sections">${tabs.map(([id,l,ic])=>`<button data-a="tab" data-v="${id}" class="${A.tab===id?'on':''}">${svg(ic)}${l}</button>`).join('')}</nav>
    <div class="foot">Cloud beta<br>Firebase connected</div></aside>
@@ -39,7 +39,9 @@ async function connectAdmin(fu){stop();const ref=FB.db.collection('admins').doc(
  for(const k of ['settings','templates','notifications'])listeners.push(FB.db.collection('publicConfig').doc(k).onSnapshot(d=>{if(d.exists)RM.set(k,d.data().value);},cloudError));
 }
 async function doLogin(){if(busy)return;busy=true;try{const c=await FB.auth.signInWithEmailAndPassword($('#l-em').value.trim(),$('#l-pw').value);await connectAdmin(c.user);}catch(e){await FB.auth.signOut();A.in=false;stop();render();$('#l-err').textContent=e.message;}finally{busy=false;}}
-function page(){return {dash,users,pay,ctl,content}[A.tab]()}
+let tickets=[];let feedbackError='';
+function feedback(){return `${head('Feedback', '<button class="btn" data-a="loadFeedback">Refresh</button>')}<p class="mut">User feedback and bug reports. No private ledgers are exposed.</p>${feedbackError?`<div class="note">${esc(feedbackError)}</div>`:''}<div class="panel">${tickets.map(x=>`<div class="row"><div><b>${esc(x.kind)} · ${esc(x.status)}</b><p>${esc(x.message)}</p><span class="mut">User: ${esc(x.uid)}</span></div><button class="btn alt" data-a="resolveFeedback" data-id="${esc(x.id)}">${x.status==='Resolved'?'Reopen':'Resolve'}</button></div>`).join('')||'<p>No feedback loaded. Click Refresh.</p>'}</div>`}
+function page(){return {dash,users,pay,ctl,content,feedback}[A.tab]()}
 function head(t,btn){return `<div class="head"><h1>${t}</h1>${btn||''}</div>`}
 const demoNote=()=>RM.users().some(u=>u.demo)?'<div class="note">Sample users and payments are mixed into these numbers so the dashboard has something to show. Remove them under App control, Data.</div>':'';
 
@@ -117,8 +119,10 @@ const refresh=()=>{const y=window.scrollY;render();window.scrollTo(0,y)};
 const tick=id=>{const el=document.getElementById(id);return el?el.value:''};
 
 const ACT={
- logout:async()=>{stop();A.in=false;RM.saveUsers([]);await FB.auth.signOut();render()},doLogin,
- tab:el=>{A.tab=el.dataset.v;render();window.scrollTo(0,0)},
+ loadFeedback:async()=>{try{const q=await FB.db.collection('feedback').orderBy('createdAt','desc').limit(100).get();tickets=q.docs.map(d=>({...d.data(),id:d.id}));feedbackError='';}catch(e){feedbackError=e.message;}if(A.in&&A.tab==='feedback')refresh()},
+ resolveFeedback:async el=>{const x=tickets.find(x=>x.id===el.dataset.id);if(!x)return;try{await FB.db.collection('feedback').doc(x.id).update({status:x.status==='Resolved'?'Open':'Resolved'});await ACT.loadFeedback()}catch(e){cloudError(e)}},
+ logout:async()=>{stop();A.in=false;tickets=[];feedbackError='';RM.saveUsers([]);await FB.auth.signOut();render()},doLogin,
+ tab:el=>{A.tab=el.dataset.v;render();if(A.tab==='feedback')ACT.loadFeedback();window.scrollTo(0,0)},
  uf:el=>{A.uf=el.dataset.v;refresh()},pf:el=>{A.pf=el.dataset.v;refresh()},
  mbg:(el,e)=>{if(e.target===el)closeM()},closeM,
  addUser:()=>toast('Users must register in the User App.'),
@@ -153,5 +157,5 @@ window.addEventListener('storage',e=>{if(A.in&&e.key&&e.key.indexOf('rozmate.v1.
 render();
 FB.auth.onAuthStateChanged(async fu=>{if(fu&&!busy&&!A.in){busy=true;try{await connectAdmin(fu);}catch(e){await FB.auth.signOut();stop();A.in=false;render();$('#l-err').textContent=e.message;}finally{busy=false;}}});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__A=A;
+
 })();

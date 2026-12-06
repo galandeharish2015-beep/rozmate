@@ -31,13 +31,13 @@ const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.English[k]||k;
 const locale=()=>LANG_META[lang][1];
 let S={user:null,data:null,view:'home',exFilter:'month',cal:null,calSel:RM.today(),authView:'welcome',otpStage:0,otpId:''};
 const CATS=['food','groc','trans','bills','health','shop','edu','other'];
-const catName=c=>t('cat_'+c);
+const catName=c=>(S.data?.customCategories||[]).find(x=>x.id===c)?.name||t('cat_'+c);
 
 function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2400)}
 function dKey(id){return 'data.'+id}
-function newData(){return {expenses:[],vendors:[],bills:[],tasks:[],family:[],budget:RM.settings().budgetDefault,notifSeen:0}}
+function newData(){return {expenses:[],vendors:[],bills:[],tasks:[],family:[],budget:RM.settings().budgetDefault,notifSeen:0,incomes:[],customCategories:[],categoryBudgets:{},goals:[],udhar:[],recurring:[],deletedExpenses:[],theme:'system'}}
 function loadData(id){const d=RM.get(dKey(id),null);return d?Object.assign(newData(),d):newData()}
-function save(){if(!S.user||S.user.status==='Blocked')return;const id=S.user.id, value=JSON.parse(JSON.stringify(S.data));writeQueue=writeQueue.then(()=>FB.db.collection('ledgers').doc(id).set({value})).catch(cloudError);}
+function save(){if(!S.user||S.user.status==='Blocked')return;const id=S.user.id, value=JSON.parse(JSON.stringify(S.data));pendingWrites++;writeQueue=writeQueue.then(()=>FB.db.collection('ledgers').doc(id).set({value})).catch(cloudError).finally(()=>{pendingWrites--;});}
 function me(){const u=RM.users().find(x=>x.id===(S.user&&S.user.id));return u||S.user}
 function isPremium(u){u=u||me();if(!u)return false;return (u.plan==='Premium'&&(!u.premiumUntil||u.premiumUntil>Date.now()))||(u.trialEnd&&u.trialEnd>Date.now())}
 function daysLeft(ts){return Math.max(0,Math.ceil((ts-Date.now())/864e5))}
@@ -45,19 +45,20 @@ function touch(){}
 
 /* ---------- money helpers ---------- */
 function lastDay(y,m){return new Date(y,m,0).getDate()}
-function vendorOn(v,date){return date>=v.start&&date<=RM.today()&&v.log[date]!=='no'}
+function vendorOn(v,date){return date>=v.start&&date<=RM.today()&&v.log[date]!=='no'&&!(v.vacations||[]).some(x=>date>=x.from&&date<=x.to)}
+function vendorAmount(v,date){const rate=(v.rates||[]).filter(x=>x.date<=date).sort((a,b)=>b.date.localeCompare(a.date))[0]?.amount??v.amt;return vendorOn(v,date)?rate*((v.quantities||{})[date]??1):0;}
 function vendorMonth(v,ym){
   const [y,m]=ym.split('-').map(Number);let n=0;
-  for(let d=1;d<=lastDay(y,m);d++){const k=ym+'-'+pad(d);if(vendorOn(v,k))n++}
-  return n*v.amt}
+  for(let d=1;d<=lastDay(y,m);d++){const k=ym+'-'+pad(d);n+=vendorAmount(v,k)}
+  return n}
 function spendOf(prefix){
   let s=0;const d=S.data;
   d.expenses.forEach(e=>{if(e.date.startsWith(prefix))s+=e.amt});
-  d.vendors.forEach(v=>{s+=prefix.length===10?(vendorOn(v,prefix)?v.amt:0):vendorMonth(v,prefix)});
+  d.vendors.forEach(v=>{s+=prefix.length===10?vendorAmount(v,prefix):vendorMonth(v,prefix)});
   return s}
 function itemsOn(date){
   const a=S.data.expenses.filter(e=>e.date===date).map(e=>({note:e.note,amt:e.amt,kind:'e',id:e.id}));
-  S.data.vendors.forEach(v=>{if(vendorOn(v,date))a.push({note:v.name,amt:v.amt,kind:'v'})});
+  S.data.vendors.forEach(v=>{if(vendorOn(v,date))a.push({note:v.name,amt:vendorAmount(v,date),kind:'v'})});
   return a}
 function fmtDate(s,opt){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(locale(),opt||{day:'numeric',month:'short'})}
 function diffDays(s){const [y,m,d]=s.split('-').map(Number);const a=new Date(y,m-1,d),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5)}
@@ -72,7 +73,7 @@ function gate(){
 
 /* ---------- render shell ---------- */
 function render(){
-  const g=gate();
+  applyTheme();const g=gate();
   if(S.user&&!RM.users().find(x=>x.id===S.user.id)){S.user=null;RM.del('session')}
   const root=$('#root');
   if(!S.user){root.innerHTML=authHTML()+g;return}
@@ -84,10 +85,10 @@ function render(){
    <main id="view">${viewHTML()}</main>
    <nav class="tabs">${tabs.map(([id,ic])=>`<button data-act="go" data-v="${id}" class="${tabOn(id)?'on':''}">${svg(ic)}<span>${esc(t(id==='spend'?'spend':id))}</span></button>`).join('')}</nav>${g}`;
   window.scrollTo(0,0)}
-function tabOn(id){const sub=['tasks','calendar','family','premium','wishes'];return S.view===id||(id==='more'&&sub.includes(S.view))}
-function renderView(keepScroll){const y=window.scrollY;const v=$('#view');if(!v){render();return}v.innerHTML=viewHTML();
+function tabOn(id){const sub=['tasks','calendar','family','premium','wishes','finance'];return S.view===id||(id==='more'&&sub.includes(S.view))}
+function renderView(keepScroll){applyTheme();const y=window.scrollY;const v=$('#view');if(!v){render();return}v.innerHTML=viewHTML();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',tabOn(b.dataset.v)));if(keepScroll)window.scrollTo(0,y);else window.scrollTo(0,0)}
-function viewHTML(){const f={home:vHome,spend:vSpend,vendors:vVendors,bills:vBills,more:vMore,tasks:vTasks,calendar:vCal,family:vFamily,premium:vPremium,wishes:vWishes}[S.view]||vHome;return f()}
+function viewHTML(){const f={home:vHome,spend:vSpend,vendors:vVendors,bills:vBills,more:vMore,tasks:vTasks,calendar:vCal,family:vFamily,premium:vPremium,wishes:vWishes,finance:vFinance}[S.view]||vHome;return f()}
 function go(v){S.view=v;renderView()}
 function sec(title,btn){return `<div class="sec"><h2>${esc(title)}</h2>${btn||''}</div>`}
 function addBtn(act,label){return `<button class="btn sm" data-act="${act}">${svg('plus',2.4).replace('<svg','<svg width="16" height="16"')} ${esc(label)}</button>`}
@@ -134,7 +135,7 @@ function authHTML(){
 function langChip(){return `<button class="pill" data-act="lang">${svg('globe').replace('<svg','<svg width="16" height="16" style="vertical-align:-3px"')} ${esc(LANG_META[lang][0])}</button>`}
 function setErr(m){const e=$('#a-err');if(e)e.textContent=m}
 function emailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
-let unsub=[], busy=false, epoch=0, writeQueue=Promise.resolve();
+let unsub=[], busy=false, epoch=0, writeQueue=Promise.resolve(), pendingWrites=0;
 function clearListeners(){unsub.forEach(f=>f());unsub=[];epoch++;}
 function cloudError(e){console.error(e);toast('Cloud sync failed. Check connection or contact support.');}
 function showProfile(p){RM.saveUsers([p]);S.user=p;if(p.status==='Blocked'){S.data=newData();closeSheet();render();}}
@@ -154,7 +155,7 @@ async function connectUser(fu, signup){
  await ref.update({lastActive:Date.now()});
  for(const key of ['settings','templates','notifications'])unsub.push(FB.db.collection('publicConfig').doc(key).onSnapshot(s=>{if(s.exists)RM.set(key,s.data().value);if(S.user&&!$('#sheet').children.length)render();},cloudError));
  unsub.push(ref.onSnapshot(s=>{if(s.exists&&S.user){const before=S.user.status;showProfile(s.data());if(before!==S.user.status)render();}},cloudError));
- unsub.push(ledger.onSnapshot(s=>{if(s.exists&&S.user&&!s.metadata.hasPendingWrites){S.data=Object.assign(newData(),s.data().value);if(!$('#sheet').children.length&&S.user.status!=='Blocked')renderView(true);}},cloudError));
+ unsub.push(ledger.onSnapshot(s=>{if(s.exists&&S.user&&!s.metadata.hasPendingWrites&&!pendingWrites){S.data=Object.assign(newData(),s.data().value);if(!$('#sheet').children.length&&S.user.status!=='Blocked')renderView(true);}},cloudError));
  render();
 }
 async function doLogin(){if(busy)return;busy=true;try{const c=await FB.auth.signInWithEmailAndPassword($('#a-email').value.trim(),$('#a-pass').value);await connectUser(c.user);}catch(e){await FB.auth.signOut();clearListeners();S.user=null;S.data=null;render();setErr(e.message);}finally{busy=false;}}
@@ -162,7 +163,7 @@ async function doSignup(){if(busy)return;const name=$('#s-name').value.trim(),em
 function forgot(){sheet('Reset password',`<label class="f" for="r-em">Email</label><input class="in" id="r-em" type="email"><div class="err" id="r-err"></div><button class="btn" data-act="doReset">Send reset email</button>`)}
 async function doReset(){try{await FB.auth.sendPasswordResetEmail($('#r-em').value.trim());closeSheet();toast('If the account exists, check your email.');}catch(e){$('#r-err').textContent=e.message;}}
 function demoAccount(){setErr('Demo login disabled.');}function otpSend(){setErr('OTP not available.');}function otpVerify(){setErr('OTP not available.');}
-async function logout(){await writeQueue;clearListeners();await FB.auth.signOut();RM.saveUsers([]);S.user=null;S.data=null;S.authView='welcome';closeSheet();render();}
+async function logout(){await writeQueue;clearListeners();await FB.auth.signOut();RM.saveUsers([]);S.user=null;S.data=null;S.search='';S.from='';S.to='';S.reportText='';S.authView='welcome';closeSheet();render();}
 
 /* ---------- views ---------- */
 function greet(){const h=new Date().getHours();return t(h<12?'gm':h<17?'ga':'ge')}
@@ -174,6 +175,7 @@ function vHome(){
   const trial=!(u.plan==='Premium')&&u.trialEnd&&u.trialEnd>Date.now();
   const ann=st.announcementOn&&st.announcement?`<div class="banner" role="note">📢 ${esc(st.announcement)}</div>`:'';
   return `${ann}
+   <div class="budget-glass"><b>Monthly income: ${money(sumIncome(ym))}</b><div class="mut">Income less recorded spending: ${money(sumIncome(ym)-mTot)}</div><button class="btn alt sm" data-act="go" data-v="finance">Finance tools →</button></div>
    <div class="greeting"><div class="mut">${esc(greet())},</div><h1>${esc((u.name||'').split(' ')[0])} <span class="hello">✦</span></h1><p class="mut">Your money, in focus.</p></div>
    <div class="balance-wrap"><div class="balance-card"><div class="balance-head"><span>${esc(t('todaySpend'))}</span><span class="balance-icon">${svg('spend')}</span></div><div class="balance-amount tnum">${money(tTot)}</div><div class="balance-date">${esc(fmtDate(td,{weekday:'long',day:'numeric',month:'long'}))}</div><div class="balance-bottom"><div><small>${esc(t('thisMonth'))}</small><b>${money(mTot)}</b></div><div><small>${esc(t('budget'))}</small><b>${money(d.budget)}</b></div></div></div></div>
    <div class="qa"><button data-act="addExpense">${svg('plus')}${esc(t('addExpense'))}</button><button data-act="voice">${svg('mic')}${esc(t('voice'))}</button><button data-act="scan">${svg('scan')}${esc(t('scanBill'))}</button></div>
@@ -190,7 +192,7 @@ function vendorRow(v,full){
   const td=RM.today(),got=vendorOn(v,td);
   return `<div class="it"><span class="category-icon vendor-tone">${svg('vendors')}</span><div class="g"><b>${esc(v.name)}</b><span class="mut tnum">${money(v.amt)} ${esc(t('perDay'))}${full?` · ${money(vendorMonth(v,td.slice(0,7)))} ${esc(t('thisMonth')).toLowerCase()}`:''}</span></div>
    <button class="pill ${got?'on':''}" data-act="vToggle" data-id="${v.id}" aria-pressed="${got}">${got?'✓ '+esc(t('received')):esc(t('missed'))}</button>
-   ${full?`<button class="x" data-act="vDel" data-id="${v.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button>`:''}</div>`}
+   ${full?`<button class="x" data-act="vendor3" data-id="${esc(v.id)}" aria-label="Vendor options">⋮</button><button class="x" data-act="vDel" data-id="${v.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button>`:''}</div>`}
 function billRow(b){
   const n=diffDays(b.due);let chip;
   if(b.paid)chip=`<span class="chip ok">${esc(t('paid'))}</span>`;
@@ -203,6 +205,7 @@ function billRow(b){
 function vSpend(){
   const td=RM.today(),ym=td.slice(0,7),f=S.exFilter,d=S.data;
   let list=d.expenses.slice();
+  if(S.search)list=list.filter(e=>(e.note+' '+catName(e.cat)+' '+(e.method||'')).toLowerCase().includes(S.search.toLowerCase()));if(S.from)list=list.filter(e=>e.date>=S.from);if(S.to)list=list.filter(e=>e.date<=S.to);
   if(f==='today')list=list.filter(e=>e.date===td);else if(f==='month')list=list.filter(e=>e.date.startsWith(ym));
   list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
   const byCat={};d.expenses.filter(e=>e.date.startsWith(ym)).forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amt);
@@ -219,9 +222,10 @@ function vSpend(){
   return `${sec(t('spend'),addBtn('addExpense',t('add')))}
    <div class="pillbar">${[['today',t('today')],['month',t('thisMonth')],['all','All']].map(([k,l])=>`<button class="pill ${f===k?'on':''}" data-act="exFilter" data-v="${k}">${esc(l)}</button>`).join('')}</div>
    ${chart}
+   <button class="btn alt" data-act="filter3">Search & date filters</button>
    ${Object.keys(byCat).length?`<div style="margin:10px 0 4px">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="catrow"><span class="n">${esc(c==='vendors'?t('vendors'):catName(c))}</span><div class="bar"><i style="width:${Math.round(v/max*100)}%"></i></div><span class="v amt">${money(v)}</span></div>`).join('')}</div>`:''}
    ${Object.keys(groups).map(dt=>`<div class="sec" style="margin:16px 0 0"><h3>${esc(dt===td?t('today'):fmtDate(dt,{weekday:'short',day:'numeric',month:'short'}))}</h3><span class="mut tnum">${money(groups[dt].reduce((a,b)=>a+b.amt,0))}</span></div>
-     <div class="list">${groups[dt].map(e=>`<div class="it"><span class="category-icon cat-${CATS.includes(e.cat)?e.cat:'other'}">${svg('spend')}</span><div class="g"><b>${esc(e.note)}</b><span class="mut">${esc(catName(e.cat))}${d.family.length?' · '+esc(who(e.who)):''}</span></div><span class="amt">${money(e.amt)}</span><button class="x" data-act="exDel" data-id="${e.id}" aria-label="${esc(t('delete'))}">${svg('x')}</button></div>`).join('')}</div>`).join('')||empty()}`}
+     <div class="list">${groups[dt].map(e=>`<div class="it"><span class="category-icon cat-${CATS.includes(e.cat)?e.cat:'other'}">${svg('spend')}</span><div class="g"><b>${esc(e.note)}</b><span class="mut">${esc(catName(e.cat))} · ${esc(e.method||'Not recorded')}${d.family.length?' · '+esc(who(e.who)):''}</span></div><span class="amt">${money(e.amt)}</span><button class="x" data-act="expenseMenu" data-id="${esc(e.id)}" aria-label="Expense options">⋮</button></div>`).join('')}</div>`).join('')||empty()}`}
 function vVendors(){const d=S.data,st=RM.settings(),ym=RM.today().slice(0,7),tot=d.vendors.reduce((a,v)=>a+vendorMonth(v,ym),0);
   return `${sec(t('vendors'),addBtn('addVendor',t('add')))}
    <p class="mut" style="margin:0 0 4px">Added every day automatically. Tap “${esc(t('received'))}” if the vendor did not come.</p>
@@ -268,20 +272,19 @@ function vWishes(){const tp=RM.templates().filter(x=>x.active);
 function vMore(){const u=me(),prem=isPremium(u);
   const it=(ic,label,act,v,extra)=>`<div class="it" data-act="${act}" data-v="${v||''}" role="button" tabindex="0">${svg(ic)}<div class="g">${esc(label)}</div>${extra||''}<span class="mut">${svg('chev').replace('<svg','<svg width="18" height="18"')}</span></div>`;
   return `<div style="padding:8px 2px 14px"><h1 style="margin:0;font-size:24px">${esc(u.name)}</h1><span class="mut">${esc(u.email||u.phone||'')}</span> <span class="chip ${prem?'ok':''}">${prem?(u.plan==='Premium'?'Premium':'Trial'):'Free'}</span></div>
-   <div class="list menu">${it('tasks',t('tasks'),'go','tasks')}${it('cal',t('calendar'),'go','calendar')}${it('fam',t('family'),'go','family')}${it('crown',t('premium'),'go','premium')}${it('gift',t('wishes'),'go','wishes')}${it('globe',t('language'),'lang','',`<span class="mut">${esc(LANG_META[lang][0])}</span>`)}${it('dl',t('exportCsv'),'csv','',prem?'':'<span class="chip amber">Premium</span>')}${it('gear',t('settings'),'settings')}</div>`}
+   <div class="list menu">${it('spend','Finance tools','go','finance')}${it('tasks',t('tasks'),'go','tasks')}${it('cal',t('calendar'),'go','calendar')}${it('fam',t('family'),'go','family')}${it('crown',t('premium'),'go','premium')}${it('gift',t('wishes'),'go','wishes')}${it('globe',t('language'),'lang','',`<span class="mut">${esc(LANG_META[lang][0])}</span>`)}${it('dl',t('exportCsv'),'csv','',prem?'':'<span class="chip amber">Premium</span>')}${it('gear',t('settings'),'settings')}</div>`}
 
 /* ---------- forms ---------- */
 function selOpts(arr,sel){return arr.map(([v,l])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('')}
 function expenseForm(pre){pre=pre||{};const d=S.data;
-  sheet(t('addExpense'),`<label class="f" for="x-amt">${esc(t('amount'))} (₹)</label><input class="in" id="x-amt" type="number" inputmode="decimal" min="0" value="${esc(pre.amt||'')}" placeholder="0">
+  sheet(pre.editId?'Edit expense':t('addExpense'),`<label class="f" for="x-amt">${esc(t('amount'))} (₹)</label><input class="in" id="x-amt" type="number" inputmode="decimal" min="0" value="${esc(pre.amt||'')}" placeholder="0">
    <label class="f" for="x-note">${esc(t('note'))}</label><input class="in" id="x-note" value="${esc(pre.note||'')}" placeholder="Chai, vegetables, auto fare…">
-   <div class="row2"><div><label class="f" for="x-cat">${esc(t('category'))}</label><select class="in" id="x-cat">${selOpts(CATS.map(c=>[c,catName(c)]),pre.cat||'food')}</select></div>
-   <div><label class="f" for="x-date">${esc(t('dueDate').replace(/.*/,'Date'))}</label><input class="in" id="x-date" type="date" value="${RM.today()}" max="${RM.today()}"></div></div>
-   ${d.family.length?`<label class="f" for="x-who">${esc(t('who'))}</label><select class="in" id="x-who">${selOpts([['me',t('you')]].concat(d.family.map(f=>[f.id,f.name])),'me')}</select>`:''}
-   <div class="err" id="f-err" role="alert"></div><button class="btn" data-act="saveExpense">${esc(t('save'))}</button>`)}
-function saveExpense(){const amt=parseFloat($('#x-amt').value);if(!(amt>0))return $('#f-err').textContent='Enter an amount greater than 0.';
-  S.data.expenses.push({id:uid('e'),amt,note:($('#x-note').value||'').trim()||catName($('#x-cat').value),cat:$('#x-cat').value,date:$('#x-date').value||RM.today(),who:($('#x-who')||{}).value||'me'});
-  save();touch();closeSheet();renderView(true);toast(money(amt)+' added')}
+   <div class="row2"><div><label class="f" for="x-cat">${esc(t('category'))}</label><select class="in" id="x-cat">${selOpts(CATS.map(c=>[c,catName(c)]).concat((d.customCategories||[]).map(c=>[c.id,c.name])),pre.cat||'food')}</select></div>
+   <div><label class="f" for="x-date">${esc(t('dueDate').replace(/.*/,'Date'))}</label><input class="in" id="x-date" type="date" value="${esc(pre.date||RM.today())}" max="${RM.today()}"></div></div>
+   ${d.family.length?`<label class="f" for="x-who">${esc(t('who'))}</label><select class="in" id="x-who">${selOpts([['me',t('you')]].concat(d.family.map(f=>[f.id,f.name])),pre.who||'me')}</select>`:''}
+   <label class="f">Payment method</label><select class="in" id="x-method">${selOpts(methods.map(x=>[x,x]),pre.method||"Not recorded")}</select><div class="err" id="f-err" role="alert"></div><button class="btn" data-act="saveExpense" data-id="${esc(pre.editId||'')}">${esc(t('save'))}</button>`)}
+function saveExpense(el){const amt=Number($('#x-amt').value),date=$('#x-date').value;if(!Number.isFinite(amt)||amt<=0||!date||date>RM.today())return $('#f-err').textContent='Enter a valid amount and date.';
+ const old=S.data.expenses.find(e=>e.id===el.dataset.id);if(el.dataset.id&&!old)return toast('Expense no longer exists');const record={...old,id:old?.id||uid('e'),amt,note:$('#x-note').value.trim()||catName($('#x-cat').value),cat:$('#x-cat').value,date,who:($('#x-who')||{}).value||old?.who||'me',method:$('#x-method').value};if(old)Object.assign(old,record);else S.data.expenses.push(record);save();closeSheet();renderView(true);toast('Expense saved');}
 function budgetForm(){sheet(t('budget'),`<label class="f" for="b-amt">${esc(t('amount'))} (₹)</label><input class="in" id="b-amt" type="number" inputmode="numeric" value="${S.data.budget}"><div class="err" id="f-err"></div><button class="btn" data-act="saveBudget">${esc(t('save'))}</button>`)}
 function limitHit(kind){const st=RM.settings(),n=kind==='vendors'?S.data.vendors.length:S.data.family.length;
   if(!isPremium()&&n>=st.limits[kind]){sheet('Premium feature',`<p>The free plan allows ${st.limits[kind]} ${kind==='vendors'?'vendors':'family members'}. Upgrade to add more.</p><button class="btn" data-act="goPrem">${esc(t('upgrade'))}</button>`);return true}return false}
@@ -366,7 +369,7 @@ const ACT={
  voice,voiceText:()=>{const p=parseVoice($('#vt').value||'');if(!p)return $('#f-err').textContent='Include an amount, like “chai 20”.';expenseForm({amt:p.amt,note:p.note})},
  scan,csv,
  wish:el=>{const x=RM.templates().find(y=>y.id===el.dataset.id);if(!x)return;if(navigator.share){navigator.share({text:x.msg}).catch(()=>{})}else window.open('https://wa.me/?text='+encodeURIComponent(x.msg),'_blank')},
- resetData:()=>{S.data=newData();const st=RM.settings();S.data.vendors=st.vendorDefaults.map(v=>({id:uid('v'),name:v.name,amt:v.amt,start:RM.today(),log:{}}));save();closeSheet();go('home');toast('Your data was reset')},
+ resetData:()=>{if(!confirm('Permanently reset your entire ledger? Export a backup first.'))return;S.data=newData();const st=RM.settings();S.data.vendors=st.vendorDefaults.map(v=>({id:uid('v'),name:v.name,amt:v.amt,start:RM.today(),log:{}}));save();closeSheet();go('home');toast('Your data was reset')},
  delAcc:()=>toast('Contact support to delete your account.')
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f)f(el,e)});
@@ -377,10 +380,47 @@ document.addEventListener('input',e=>{const o=e.target.dataset&&e.target.dataset
 window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf('rozmate.v1.')===0&&!e.key.endsWith('lang')){if($('#sheet').children.length)return;render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.user&&!$('#sheet').children.length)render()});
 
+/* RozMate 3.0 beta extensions; existing ledger schema retained. */
+const methods=['Not recorded','Cash','UPI','Credit card','Debit card','Bank transfer','Other'];
+const sumIncome=p=>(S.data?.incomes||[]).filter(x=>x.date.startsWith(p)).reduce((a,x)=>a+x.amt,0);
+const btn=(act,label,id='')=>`<button class="btn alt sm" data-act="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+const field=(id,label,type='text',value='')=>`<label class="f" for="${id}">${esc(label)}</label><input class="in" id="${id}" type="${type}" value="${esc(value)}">`;
+const val=id=>$('#'+id).value.trim();const positive=id=>{const n=Number(val(id));return Number.isFinite(n)&&n>0?n:0};
+const finish=()=>{save();closeSheet();renderView(true)};
+function form3(title,body,act,id=''){sheet(title,body+'<div class="err" id="f-err"></div>'+btn(act,'Save',id))}
+function applyTheme(){const theme=S.data?.theme||'system';document.documentElement.classList.toggle('rm-dark',theme==='dark'||(theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches));}
+function vFinance(){const d=S.data,ym=RM.today().slice(0,7),inc=sumIncome(ym),sp=spendOf(ym),due=d.bills.filter(b=>!b.paid&&diffDays(b.due)<=7);const budgets=Object.entries(d.categoryBudgets||{});return `<h1>Finance tools</h1><div class="balance-card"><small>Income less recorded spending · this month</small><div class="balance-amount">${money(inc-sp)}</div><p>Income ${money(inc)} · Spending ${money(sp)}</p></div><div class="qa">${btn('income3','💰 Income')}${btn('category3','🎨 Categories')}${btn('budget3','📊 Category budget')}${btn('goal3','🎯 Savings')}${btn('udhar3','🤝 Udhar')}${btn('repeat3','🔁 Recurring')}${btn('report3','📄 Report')}${btn('theme3','🌙 Theme')}${btn('trash3','↩ Recently deleted')}${btn('feedback3','💬 Feedback')}${btn('analytics3','📈 Analytics')}</div>${sec('Income')}${(d.incomes||[]).map(x=>`<div class="it"><div class="g">${esc(x.name)}<div class="mut">${esc(x.date)} · ${esc(x.method)}</div></div>${money(x.amt)} ${btn('income3','Edit',x.id)} ${btn('incomeDel3','Delete',x.id)}</div>`).join('')||empty()}${sec('Budget insights')}<p>${d.budget>0?Math.round(sp/d.budget*100)+'% of monthly budget used':'Set a monthly budget'}</p>${budgets.map(([c,b])=>{const a=d.expenses.filter(e=>e.cat===c&&e.date.startsWith(ym)).reduce((n,e)=>n+e.amt,0);return `<p>${esc(catName(c))}: ${money(a)} / ${money(b)} ${a>b?'· Over budget':''}</p><div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`}).join('')}${sec('Saving goals')}${(d.goals||[]).map(x=>`<div class="it"><div class="g">${esc(x.name)}<div class="mut">${money(x.saved)} / ${money(x.target)} · ${esc(x.date)}</div><div class="bar"><i style="width:${Math.min(100,x.saved/x.target*100)}%"></i></div></div>${btn('goal3','Edit',x.id)}</div>`).join('')||empty()}${sec('Udhar')}${(d.udhar||[]).map(x=>`<div class="it"><div class="g">${esc(x.name)} · ${esc(x.kind)}<div class="mut">Outstanding ${money(x.amount-x.paid)} · ${esc(x.date)}</div></div>${btn('udhar3','Edit',x.id)}</div>`).join('')||empty()}${sec('Recurring expenses')}${(d.recurring||[]).map(x=>`<div class="it"><div class="g">${esc(x.name)} · ${money(x.amt)}<div class="mut">Next due ${esc(x.next)}</div></div>${btn('repeatPost3','Record due',x.id)}${btn('repeatDel3','Remove',x.id)}</div>`).join('')||empty()}${sec('Bill & EMI reminders')}<p class="mut">In-app reminders only</p>${due.map(b=>`<p>${esc(b.name)} · ${money(b.amt)} · ${esc(b.due)}</p>`).join('')||empty()}`;}
+function editRecord(key,id,record){const arr=S.data[key]||(S.data[key]=[]);const old=arr.find(x=>x.id===id);if(old)Object.assign(old,record);else arr.push({id:uid(key),...record});finish()}
+const select3=(id,items,value)=>`<select class="in" id="${id}">${selOpts(items.map(x=>[x,x]),value)}</select>`;
+Object.assign(ACT,{
+ feedback3:()=>form3('Feedback or bug report',select3('kind3',['Feedback','Bug report','Feature request'])+'<label class="f">Message (do not include private financial information)</label><textarea class="in" id="msg3" maxlength="2000" rows="5"></textarea>','feedbackSend3'),
+ feedbackSend3:async()=>{const message=val('msg3');if(!message||message.length>2000)return toast('Enter a message');if(!S.user||S.feedbackBusy)return;S.feedbackBusy=true;try{await FB.db.collection('feedback').add({uid:S.user.id,kind:val('kind3'),message,status:'Open',createdAt:firebase.firestore.FieldValue.serverTimestamp()});closeSheet();toast('Feedback sent');}catch(e){cloudError(e)}finally{S.feedbackBusy=false}},
+ analytics3:()=>form3('Spending analytics',field('month3','Month','month',RM.today().slice(0,7)),'analyticsShow3'),
+ analyticsShow3:()=>{const m=val('month3');if(!/^\d{4}-\d{2}$/.test(m))return;const total=spendOf(m),inc=sumIncome(m),groups={};S.data.expenses.filter(e=>e.date.startsWith(m)).forEach(e=>groups[e.method||'Not recorded']=(groups[e.method||'Not recorded']||0)+e.amt);const [y,mo]=m.split('-').map(Number),prev=ymd(new Date(y,mo-2,1)).slice(0,7),prevSpend=spendOf(prev);let daily='';for(let i=1;i<=lastDay(y,mo);i++){const a=spendOf(m+'-'+pad(i));if(a)daily+=`<div class="catrow"><span>${i}</span><div class="bar"><i style="width:${total?Math.min(100,a/total*100):0}%"></i></div><b>${money(a)}</b></div>`}sheet('Analytics · '+m,`<p>Income ${money(inc)} · Spending ${money(total)}</p><p>Previous month ${money(prevSpend)}${prevSpend?' · Change '+Math.round((total-prevSpend)/prevSpend*100)+'%':''}</p><h3>Daily spending</h3>${daily||empty()}<h3>Payment methods (manual expenses)</h3>${Object.entries(groups).map(([k,v])=>`<p>${esc(k)} · ${money(v)}</p>`).join('')||empty()}`)},
+ expenseMenu:el=>{const x=S.data.expenses.find(e=>e.id===el.dataset.id);if(x)sheet('Expense options',`<div class="stack">${btn('editExpense3','Edit expense',x.id)}${btn('duplicateExpense3','Duplicate expense',x.id)}${btn('deleteExpense3','Delete expense',x.id)}</div>`)},
+ editExpense3:el=>{const x=S.data.expenses.find(e=>e.id===el.dataset.id);if(x)expenseForm({...x,editId:x.id})},duplicateExpense3:el=>{const x=S.data.expenses.find(e=>e.id===el.dataset.id);if(x)expenseForm({...x,date:RM.today()})},
+ deleteExpense3:el=>{const x=S.data.expenses.find(e=>e.id===el.dataset.id);if(!x||!confirm('Delete this expense? You can restore it from Recently deleted.'))return;(S.data.deletedExpenses||=[]).push({...x,deletedAt:Date.now()});S.data.expenses=S.data.expenses.filter(e=>e.id!==x.id);finish();sheet('Expense deleted',btn('restore3','Undo',x.id))},
+ trash3:()=>sheet('Recently deleted',(S.data.deletedExpenses||[]).map(x=>`<p>${esc(x.note)} · ${money(x.amt)} ${btn('restore3','Restore',x.id)}</p>`).join('')||empty()),restore3:el=>{const x=S.data.deletedExpenses.find(e=>e.id===el.dataset.id);if(!x)return;const {deletedAt,...record}=x;if(!S.data.expenses.some(e=>e.id===x.id))S.data.expenses.push(record);S.data.deletedExpenses=S.data.deletedExpenses.filter(e=>e.id!==x.id);finish()},
+ filter3:()=>form3('Search & date filters',field('q3','Search','text',S.search||'')+field('from3','From','date',S.from||'')+field('to3','To','date',S.to||''),'filterSave3'),filterSave3:()=>{S.search=val('q3');S.from=val('from3');S.to=val('to3');if(S.from&&S.to&&S.from>S.to)return toast('Invalid date range');S.exFilter='all';closeSheet();renderView(true)},
+ income3:el=>{const x=S.data.incomes.find(x=>x.id===el.dataset.id)||{};form3('Income',field('n3','Source','text',x.name)+field('a3','Amount','number',x.amt)+field('d3','Date','date',x.date||RM.today())+select3('m3',methods,x.method),'incomeSave3',x.id)},incomeSave3:el=>{const amt=positive('a3');if(!amt||!val('n3')||!val('d3'))return toast('Enter source, amount and date');editRecord('incomes',el.dataset.id,{name:val('n3'),amt,date:val('d3'),method:val('m3')})},incomeDel3:el=>{if(confirm('Delete income?')){S.data.incomes=S.data.incomes.filter(x=>x.id!==el.dataset.id);finish()}},
+ category3:()=>form3('Custom category',field('n3','Category name'),'categorySave3'),categorySave3:()=>{const name=val('n3');if(!name)return;editRecord('customCategories','',{name})},
+ budget3:()=>form3('Category budget',`<select class="in" id="c3">${selOpts(CATS.map(c=>[c,catName(c)]).concat(S.data.customCategories.map(c=>[c.id,c.name])))}</select>`+field('a3','Monthly limit','number'),'budgetSave3'),budgetSave3:()=>{const a=positive('a3');if(!a)return toast('Enter a positive budget');S.data.categoryBudgets[val('c3')]=a;finish()},
+ goal3:el=>{const x=S.data.goals.find(x=>x.id===el.dataset.id)||{};form3('Saving goal',field('n3','Goal','text',x.name)+field('a3','Target amount','number',x.target)+field('p3','Saved so far','number',x.saved??0)+field('d3','Target date','date',x.date),'goalSave3',x.id)},goalSave3:el=>{const target=positive('a3'),saved=Number(val('p3'));if(!target||!val('n3')||!Number.isFinite(saved)||saved<0)return toast('Check goal amounts');editRecord('goals',el.dataset.id,{name:val('n3'),target,saved,date:val('d3')})},
+ udhar3:el=>{const x=S.data.udhar.find(x=>x.id===el.dataset.id)||{};form3('Udhar',field('n3','Contact','text',x.name)+select3('k3',['Receivable','Payable'],x.kind)+field('a3','Amount','number',x.amount)+field('p3','Repaid so far','number',x.paid??0)+field('d3','Due date','date',x.date),'udharSave3',x.id)},udharSave3:el=>{const amount=positive('a3'),paid=Number(val('p3'));if(!amount||!val('n3')||!Number.isFinite(paid)||paid<0||paid>amount)return toast('Check amounts');editRecord('udhar',el.dataset.id,{name:val('n3'),kind:val('k3'),amount,paid,date:val('d3')})},
+ repeat3:()=>form3('Monthly recurring expense',field('n3','Name')+field('a3','Amount','number')+field('d3','Next due','date',RM.today()),'repeatSave3'),repeatSave3:()=>{if(!val('n3')||!positive('a3')||!val('d3'))return toast('Complete all fields');editRecord('recurring','',{name:val('n3'),amt:positive('a3'),next:val('d3')})},repeatPost3:el=>{const x=S.data.recurring.find(x=>x.id===el.dataset.id);if(!x||x.next>RM.today())return toast('Not due yet');const id='rec-'+x.id+'-'+x.next;if(!S.data.expenses.some(e=>e.id===id))S.data.expenses.push({id,amt:x.amt,note:x.name,cat:'bills',date:x.next,who:'me',method:'Other'});x.next=addMonth(x.next);finish()},repeatDel3:el=>{if(confirm('Remove recurring schedule?')){S.data.recurring=S.data.recurring.filter(x=>x.id!==el.dataset.id);finish()}},
+ theme3:()=>form3('Appearance',select3('th3',['system','light','dark'],S.data.theme),'themeSave3'),themeSave3:()=>{S.data.theme=val('th3');save();closeSheet();render()},
+ vendor3:el=>{const v=S.data.vendors.find(x=>x.id===el.dataset.id);if(!v)return;sheet('Vendor options',`<div class="stack">${btn('vacation3','Vacation dates',v.id)}${btn('quantity3','Daily quantity',v.id)}${btn('rate3','Rate change',v.id)}${btn('vendorPay3','Record partial payment',v.id)}</div><p>Payments recorded this month: ${money((v.payments||[]).filter(p=>p.date.startsWith(RM.today().slice(0,7))).reduce((a,p)=>a+p.amount,0))}</p>`)},
+ vacation3:el=>form3('Vacation',field('from3','From','date',RM.today())+field('to3','To','date',RM.today()),'vacationSave3',el.dataset.id),vacationSave3:el=>{const v=S.data.vendors.find(x=>x.id===el.dataset.id),from=val('from3'),to=val('to3');if(!v||!from||!to||from>to)return toast('Invalid dates');(v.vacations||=[]).push({from,to});finish()},
+ quantity3:el=>form3('Daily quantity multiplier',field('d3','Delivery date','date',RM.today())+field('a3','Quantity (1 = normal daily delivery)','number',1),'quantitySave3',el.dataset.id),quantitySave3:el=>{const v=S.data.vendors.find(x=>x.id===el.dataset.id),n=positive('a3');if(!v||!n||!val('d3'))return toast('Check quantity');(v.quantities||={})[val('d3')]=n;finish()},
+ rate3:el=>form3('New daily rate',field('d3','Effective date','date',RM.today())+field('a3','Daily amount','number'),'rateSave3',el.dataset.id),rateSave3:el=>{const v=S.data.vendors.find(x=>x.id===el.dataset.id),amount=positive('a3'),date=val('d3');if(!v||!amount||!date)return toast('Check rate');v.rates=(v.rates||[]).filter(x=>x.date!==date);v.rates.push({date,amount});finish()},
+ vendorPay3:el=>form3('Partial payment (settlement only)',field('d3','Payment date','date',RM.today())+field('a3','Paid amount','number'),'vendorPaySave3',el.dataset.id),vendorPaySave3:el=>{const v=S.data.vendors.find(x=>x.id===el.dataset.id),amount=positive('a3');if(!v||!amount||!val('d3'))return toast('Check payment');(v.payments||=[]).push({id:uid('vp'),date:val('d3'),amount});finish()},
+ report3:()=>form3('Monthly report',field('month3','Month','month',RM.today().slice(0,7)),'reportShow3'),reportShow3:()=>{const m=val('month3');if(!/^\d{4}-\d{2}$/.test(m))return;const income=sumIncome(m),expense=spendOf(m);S.reportText=`RozMate report ${m}\nIncome ${money(income)}\nRecorded spending ${money(expense)}\nDifference ${money(income-expense)}`;sheet('Monthly report',`<div class="rm-print"><h2>RozMate · ${esc(m)}</h2><p>Income ${money(income)}</p><p>Recorded spending ${money(expense)}</p><p>Difference ${money(income-expense)}</p>${S.data.expenses.filter(e=>e.date.startsWith(m)).map(e=>`<p>${esc(e.date)} · ${esc(e.note)} · ${money(e.amt)}</p>`).join('')}</div>${btn('print3','Print / Save PDF')}${btn('share3','Share summary on WhatsApp')}`)},print3:()=>window.print(),share3:()=>window.open('https://wa.me/?text='+encodeURIComponent(S.reportText||''),'_blank','noopener')
+});
+
 /* ---------- boot ---------- */
 
 render();
 FB.auth.onAuthStateChanged(async fu=>{if(fu&&!busy&&!S.user){busy=true;try{await connectUser(fu);}catch(e){await FB.auth.signOut();clearListeners();S.user=null;S.data=null;S.authView='login';render();setErr(e.message);}finally{busy=false;}}});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__RM_TEST={S,ACT,render};
+
 })();
