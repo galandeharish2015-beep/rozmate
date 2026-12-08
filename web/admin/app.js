@@ -39,8 +39,8 @@ async function connectAdmin(fu){stop();const ref=FB.db.collection('admins').doc(
  for(const k of ['settings','templates','notifications'])listeners.push(FB.db.collection('publicConfig').doc(k).onSnapshot(d=>{if(d.exists)RM.set(k,d.data().value);},cloudError));
 }
 async function doLogin(){if(busy)return;busy=true;try{const c=await FB.auth.signInWithEmailAndPassword($('#l-em').value.trim(),$('#l-pw').value);await connectAdmin(c.user);}catch(e){await FB.auth.signOut();A.in=false;stop();render();$('#l-err').textContent=e.message;}finally{busy=false;}}
-let tickets=[];let feedbackError='';
-function feedback(){return `${head('Feedback', '<button class="btn" data-a="loadFeedback">Refresh</button>')}<p class="mut">User feedback and bug reports. No private ledgers are exposed.</p>${feedbackError?`<div class="note">${esc(feedbackError)}</div>`:''}<div class="panel">${tickets.map(x=>`<div class="row"><div><b>${esc(x.kind)} · ${esc(x.status)}</b><p>${esc(x.message)}</p><span class="mut">User: ${esc(x.uid)}</span></div><button class="btn alt" data-a="resolveFeedback" data-id="${esc(x.id)}">${x.status==='Resolved'?'Reopen':'Resolve'}</button></div>`).join('')||'<p>No feedback loaded. Click Refresh.</p>'}</div>`}
+let tickets=[];let ticketFilter33="All";let feedbackError='';
+function feedback(){return `${head('Feedback', '<button class="btn" data-a="loadFeedback">Refresh</button>')}<p class="mut">User feedback and bug reports. No private ledgers are exposed.</p><div class="panel">${['All','Open','Resolved','Deletion requests'].map(k=>`<button class="btn alt" data-a="filterTicket33" data-v="${k}">${k}</button>`).join(' ')}</div>${feedbackError?`<div class="note">${esc(feedbackError)}</div>`:''}<div class="panel">${tickets.filter(x=>ticketFilter33==='All'||(ticketFilter33==='Deletion requests'?x.message.startsWith('ACCOUNT DELETION REQUEST'):x.status===ticketFilter33)).map(x=>`<div class="row"><div><b>${esc(x.kind)} · ${esc(x.status)}</b><p>${esc(x.message)}</p><span class="mut">User: ${esc(x.uid)}</span></div><button class="btn alt" data-a="resolveFeedback" data-id="${esc(x.id)}">${x.status==='Resolved'?'Reopen':'Resolve'}</button></div>`).join('')||'<p>No feedback loaded. Click Refresh.</p>'}</div>`}
 function page(){return {dash,users,pay,ctl,content,feedback}[A.tab]()}
 function head(t,btn){return `<div class="head"><h1>${t}</h1>${btn||''}</div>`}
 const demoNote=()=>RM.users().some(u=>u.demo)?'<div class="note">Sample users and payments are mixed into these numbers so the dashboard has something to show. Remove them under App control, Data.</div>':'';
@@ -119,6 +119,7 @@ const refresh=()=>{const y=window.scrollY;render();window.scrollTo(0,y)};
 const tick=id=>{const el=document.getElementById(id);return el?el.value:''};
 
 const ACT={
+ filterTicket33:el=>{ticketFilter33=el.dataset.v;refresh()},
  loadFeedback:async()=>{try{const q=await FB.db.collection('feedback').orderBy('createdAt','desc').limit(100).get();tickets=q.docs.map(d=>({...d.data(),id:d.id}));feedbackError='';}catch(e){feedbackError=e.message;}if(A.in&&A.tab==='feedback')refresh()},
  resolveFeedback:async el=>{const x=tickets.find(x=>x.id===el.dataset.id);if(!x)return;try{await FB.db.collection('feedback').doc(x.id).update({status:x.status==='Resolved'?'Open':'Resolved'});await ACT.loadFeedback()}catch(e){cloudError(e)}},
  logout:async()=>{stop();A.in=false;tickets=[];feedbackError='';RM.saveUsers([]);await FB.auth.signOut();render()},doLogin,
